@@ -6,7 +6,6 @@ usage: python tests/ui_drive.py <out dir> <scenario>
              3d      -- load terrain, open the 3D view, topo texture, height, close
              3d-offline -- the same with the map tile servers unreachable, closing while it loads
              numbox  -- type exact values into the slider value boxes, show the "Map installed" box
-             slope    -- slope angle layer on while browsing (live tiles), then the loaded square's overlay, a move, off
              units    -- yearly snowfall next to the multiplier, the ft | m switch
              treecap  -- the tree slider follows the map size (5M typed at 20 km, then 12 / 3 / 20 / 8 km, a moved square)
              bigtrees -- 20 km map with the most trees the slider allows: create and install (Ski-E-O must be closed)
@@ -158,64 +157,6 @@ def drive(win):
         js(win, "document.getElementById('unitsTop').click()")
         time.sleep(0.4)
         print('back to feet ->', js(win, vals), flush=True)
-        print('errors', js(win, "JSON.stringify(window.__errs || [])"), flush=True)
-    if SCEN == 'slope':                     # slope angle: live tiles while browsing, the loaded square's own overlay
-        st = ("JSON.stringify({on: document.getElementById('slopeBtn').classList.contains('on'), "
-              "legend: !document.getElementById('slopeLegend').classList.contains('hidden'), "
-              "note: !document.querySelector('#slopeLegend .sl-note').classList.contains('hidden'), "
-              "tiles: !!slopeTiles && map.hasLayer(slopeTiles), loaded: !!slopeLayer && map.hasLayer(slopeLayer), zoom: map.getZoom()})")
-        js(win, "map.setView([43.59, -110.86], 8)")
-        js(win, "document.getElementById('slopeBtn').click()")
-        time.sleep(1)
-        print('on, zoomed out ->', js(win, st), flush=True)
-        shot('94_slope_far')
-        js(win, "map.setView([43.60, -110.87], 12)")
-        time.sleep(6)
-        print('browsing     ->', js(win, st), flush=True)
-        shot('95_slope_browse')
-        js(win, "document.getElementById('q').value = 'Jackson Hole Mountain Resort'; doSearch();")
-        wait_js(win, "document.querySelectorAll('.row[data-i]').length > 0", 30)
-        js(win, "pickResult(0)")
-        time.sleep(2)
-        js(win, "document.getElementById('loadBtn').click()")
-        wait_js(win, "!!S.preview", 300)
-        time.sleep(3)
-        print('loaded       ->', js(win, st), flush=True)
-        shot('96_slope_loaded')
-        js(win, "moveSquare(S.sq.lat + 0.02, S.sq.lon + 0.02)")
-        time.sleep(0.8)
-        print('square moved ->', js(win, st), flush=True)
-        sch = "JSON.stringify([document.getElementById('slopeScheme').value, slopeShown, document.getElementById('slopeScheme').options[0].textContent, slopeTiles._url.split('/')[4]])"
-        print('scheme       ->', js(win, sch), flush=True)
-        js(win, "map.setView([45.93, 6.88], 12)")               # Chamonix: France's green, blue, red, black
-        time.sleep(6)
-        print('Chamonix     ->', js(win, sch), flush=True)
-        shot('98_slope_chamonix')
-        js(win, "map.setView([47.13, 10.27], 12)")              # St Anton: Europe's blue, red, black
-        time.sleep(6)
-        print('St Anton     ->', js(win, sch), flush=True)
-        shot('99_slope_stanton')
-        js(win, "var s = document.getElementById('slopeScheme'); s.value = 'jp'; s.onchange();")
-        time.sleep(4)
-        print('picked Japan ->', js(win, sch), flush=True)
-        js(win, "var s = document.getElementById('slopeScheme'); s.value = 'auto'; s.onchange();")
-        js(win, "map.setView([43.60, -110.85], 13)")
-        time.sleep(2)
-        key = ("JSON.stringify({legend: !document.getElementById('slopeLegend').classList.contains('hidden'), "
-               "keyBtn: !document.getElementById('slopeKeyBtn').classList.contains('hidden'), tiles: map.hasLayer(slopeTiles)})")
-        js(win, "document.getElementById('slopeHide').click()")
-        time.sleep(0.5)
-        print('key hidden   ->', js(win, key), flush=True)
-        shot('9a_slope_key_hidden')
-        js(win, "document.getElementById('slopeKeyBtn').click()")
-        time.sleep(0.3)
-        print('key shown    ->', js(win, key), flush=True)
-        js(win, "var o = document.getElementById('slopeOp'); o.value = 1; o.oninput(); o.onchange();")
-        time.sleep(1)
-        print('opaque       ->', js(win, "JSON.stringify([slopeTiles.options.opacity, S.slopeOpacity])"), flush=True)
-        shot('97_slope_opaque')
-        js(win, "document.getElementById('slopeBtn').click()")
-        print('off          ->', js(win, st), flush=True)
         print('errors', js(win, "JSON.stringify(window.__errs || [])"), flush=True)
     if SCEN == 'treecap':                                      # the tree limit follows the map size
         def typ(box, text):

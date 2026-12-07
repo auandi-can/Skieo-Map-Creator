@@ -15,6 +15,7 @@ Live tiles come from Mapterhorn's elevation tiles, which the app already loads t
 zoom 12 covers the whole world (Copernicus, ~30 m), zoom 13 to 15 only where it has a country's own model (lidar, 1 to
 10 m), so each tile uses the finest one there is. The loaded terrain's overlay is worked out from the 2017 x 2017 grid
 the map is built from, whatever the source."""
+import functools
 import io
 import json
 import math
@@ -24,8 +25,9 @@ from collections import OrderedDict
 import numpy as np
 from PIL import Image
 
-from . import dem, net, paths
+from . import dem, net, paths, server
 
+SETTING_KEYS = ('slope', 'slope_opacity', 'slope_scheme', 'slope_key_hidden')   # kept with the app's settings (api.py)
 SMOOTH_M = 20.0            # metres: the gaussian the heights are smoothed with before the slope is measured
 
 
@@ -198,3 +200,16 @@ def tile(z, x, y, scheme=DEFAULT, cancel=net.NEVER):
     r0, c0 = (y - (sy << k)) * part, (x - (sx << k)) * part
     idx = classes(s[r0:r0 + part, c0:c0 + part])
     return png(to_image(idx, scheme).resize((256, 256), Image.NEAREST))
+
+
+# ---------------------------------------------------------------- the tile server's layers
+
+def _register():
+    """one tile layer per colour scheme in the local tile server (server.py): slope-na, slope-eu, ...; the page asks for
+    /tile/slope-<scheme>/z/x/y.png. Kept in their own cache folders, made again when TILE_VERSION goes up."""
+    for sid in SCHEMES:
+        server.LAYERS['slope-' + sid] = dict(render=functools.partial(tile, scheme=sid), max_zoom=MAX_Z,
+                                             folder='slope%d-%s' % (TILE_VERSION, sid))
+
+
+_register()

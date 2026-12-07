@@ -57,22 +57,6 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round
 .hud-btn:disabled { opacity: .45; cursor: default; }
 .hud-pill { background: var(--hud); border: 1px solid var(--hud-line); color: #e8eef2; border-radius: 9px; padding: 7px 14px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .35); font-size: 13.5px; }
-#slopeLegend { position: absolute; top: 58px; left: 62px; z-index: 900; display: grid; gap: 4px; padding: 9px 12px; font-size: 12.5px; }
-#slopeLegend .sl-row { display: flex; align-items: center; gap: 8px; }
-#slopeLegend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .35); }
-#slopeLegend .sl-row:first-child i { background: transparent !important; }
-#slopeLegend .sl-note { color: #f3c969; max-width: 220px; }
-#slopeLegend .sl-op { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--hud-line); }
-#slopeLegend .sl-op input { width: 110px; }
-#slopeLegend select { max-width: 340px; margin-bottom: 4px; font: inherit; font-size: 12px; padding: 3px 4px; border-radius: 6px;
-  background: #1d2833; color: #e8eef2; border: 1px solid var(--hud-line); }
-#slopeRows { display: grid; gap: 4px; }
-#slopeLegend .sl-head { display: flex; align-items: flex-start; gap: 6px; }
-#slopeLegend .sl-head select { flex: 1; min-width: 0; }
-#slopeHide { background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px; cursor: pointer;
-  padding: 2px 7px; font-size: 12px; line-height: 1.4; }
-#slopeHide:hover { background: rgba(255, 255, 255, .1); color: #fff; }
-#slopeKeyBtn { position: absolute; top: 58px; left: 62px; z-index: 900; }
 #mapHint { position: absolute; bottom: 24px; left: calc((100% - 440px) / 2); transform: translateX(-50%); z-index: 900;
   pointer-events: none; transition: opacity .4s; white-space: nowrap; }
 

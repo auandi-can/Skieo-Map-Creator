@@ -44,8 +44,7 @@ MAP_DEM = 'dem.npy'                         # a map's heights, in its folder (Re
 PREFIX = 'mc_'
 ORDER_BASE = 1000
 BASE_MARGIN = 40                            # grid cells: the base area (ticket office + parking) stays this far inside
-SETTING_KEYS = ('units', 'layer', 'view', 'slope', 'slope_opacity', 'slope_scheme',
-                'slope_key_hidden')
+SETTING_KEYS = ('units', 'layer', 'view') + slopemap.SETTING_KEYS
 # resort names: plain letters / digits / space and a little punctuation (the page turns accents into plain letters)
 NAME_CHARS = re.compile(r"[A-Za-z0-9 '.&()\-]+")
 NAME_RULE = "Names can use letters A-Z, numbers, spaces and - ' . & ( )"
@@ -195,8 +194,8 @@ class Api:
         if not self._busy():
             self._clean_incomplete()
         return dict(version=VERSION, app=APP_NAME, game=self._game_status(), biomes=biomes.listing(),
-                    settings={k: self._settings.get(k) for k in SETTING_KEYS}, slope=slopemap.for_page(),
-                    maps=self._maps(), token=server.TOKEN,
+                    settings={k: self._settings.get(k) for k in SETTING_KEYS}, maps=self._maps(), token=server.TOKEN,
+                    slope=slopemap.for_page(),
                     limits=dict(min_km=MIN_KM, max_km=MAX_KM, min_trees=trees.MIN_TREES, max_trees=trees.max_trees(MAX_KM),
                                 trees_per_km2=trees.TREES_PER_KM2, tree_cap=trees.TREE_BUDGET,
                                 min_slope=trees.MIN_TREE_SLOPE,
@@ -442,7 +441,6 @@ class Api:
         dio = builder.render_preview(H, fr, W=960, Hh=540, step=10)
         job.cancel.check()
         shade = self._shaded_relief(d, fr)
-        slope_img = slopemap.render(d, size_m)
         step = 16
         grid = np.round(d[::step, ::step]).astype(int).tolist()
         relief = float(d.max() - d.min())
@@ -457,7 +455,7 @@ class Api:
                     credit=src_credit, peak_m=float(d.max()), base_m=float(d.min()),
                     relief_m=relief, mean_slope=float(slope.mean()), steep=float((slope > 35).mean()),
                     base=[float(blat), float(blon)], diorama=_data_url(dio, 'JPEG', 82), shade=_data_url(shade, 'PNG'),
-                    slope={sid: _data_url(img, 'PNG') for sid, img in slope_img.items()},
+                    slope={sid: _data_url(img, 'PNG') for sid, img in slopemap.render(d, size_m).items()},
                     grid=dict(step_m=fr.sp * step, n=len(grid), data=grid), warnings=warnings,
                     defaults=biomes.defaults(float(blat), float(blon)))
 

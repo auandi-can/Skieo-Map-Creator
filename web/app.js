@@ -10,7 +10,7 @@ const S = {
   // map tiles come from their own local port, so slow / failing tile downloads never hold up the app's requests
   tiles: /^\d+$/.test(Q.get('tp') || '') ? `http://127.0.0.1:${Q.get('tp')}` : '',
   units: 'ft', layer: 'topo', game: null, biomes: [], limits: { min_km: 3, max_km: 20 },
-  sq: { lat: 45.92, lon: 6.88, km: 8 }, preview: null, osm: null, job: null, maps: [], overlayOn: true, slopeOn: false, slopeOpacity: 0.75, slopeScheme: 'auto', slopeKeyHidden: false,
+  sq: { lat: 45.92, lon: 6.88, km: 8 }, preview: null, osm: null, job: null, maps: [], overlayOn: true,
   touched: { biome: false, treeline: false, snow: false, name: false }, suggestName: '',
   dragging: false, busyPoll: null,
 };
@@ -116,7 +116,7 @@ const handle = L.marker([S.sq.lat, S.sq.lon], {
   icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
     html: '<div class="move-handle"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></div>' }),
 }).addTo(map);
-let overlay = null, slopeLayer = null, slopeTiles = null, osmLayer = null;
+let overlay = null, osmLayer = null;
 
 function drawSquare() {
   const c = corners(S.sq.lat, S.sq.lon, S.sq.km);
@@ -174,7 +174,7 @@ function areaChanged() {
   if (p && !same) {
     S.preview = null;
     if (overlay) { map.removeLayer(overlay); overlay = null; }
-    clearSlope();
+    Slope.clear();
     clearOsm();
     $('overlayBtn').disabled = true;
     lockTerrain(true);
@@ -392,7 +392,7 @@ function showPreview(p) {
   if (S.overlayOn) overlay.addTo(map);
   $('overlayBtn').disabled = false;
   $('overlayBtn').classList.toggle('on', S.overlayOn);
-  showSlope(p, c);
+  Slope.show(p, c);
   applyDefaults(p.defaults);
   if (!S.touched.name && S.suggestName) $('name').value = S.suggestName;
   checkName();
@@ -480,109 +480,6 @@ $('overlayBtn').onclick = () => {
   $('overlayBtn').classList.toggle('on', S.overlayOn);
   if (overlay) { if (S.overlayOn) overlay.addTo(map); else map.removeLayer(overlay); }
 };
-
-/* ------------------------------------------------------------ slope angle layer */
-
-// Two layers, one set of colours (skieo_creator/slopemap.py): live tiles while browsing, worked out from elevation
-// tiles as the map asks for them, and over the loaded square its own finer overlay, from the heights the map is built from.
-// The colours come in schemes, one per region's trail colours (data/slope_schemes.json): 'auto' picks the scheme of
-// where the map is, or one is chosen in the legend.
-const SLOPE_MIN_ZOOM = 10;                  // the tiles start here (coarser, every slope comes out too gentle)
-let slopeCfg = null, slopeShown = '';
-function slopePane(name, z) {
-  if (!map.getPane(name)) { const pane = map.createPane(name); pane.style.zIndex = z; pane.style.pointerEvents = 'none'; }
-  return name;
-}
-function inPolygon(lon, lat, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [x1, y1] = poly[i], [x2, y2] = poly[j];
-    if ((y1 > lat) !== (y2 > lat) && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) inside = !inside;
-  }
-  return inside;
-}
-function autoScheme() {
-  const c = map.getCenter().wrap();
-  const r = slopeCfg.regions.find((g) => inPolygon(c.lng, c.lat, g.polygon));
-  return r ? r.scheme : slopeCfg.default;
-}
-function slopeScheme() {
-  const ok = slopeCfg.schemes.some((sc) => sc.id === S.slopeScheme);
-  return ok ? S.slopeScheme : autoScheme();
-}
-function schemeById(id) { return slopeCfg.schemes.find((sc) => sc.id === id) || slopeCfg.schemes[0]; }
-function slopeTileUrl(id) { return `${S.tiles}/tile/slope-${id}/{z}/{x}/{y}.png?t=${encodeURIComponent(S.token)}`; }
-function renderSlopeScheme() {                 // the scheme in use changed (picked, or the map moved to another region)
-  const id = slopeScheme();
-  const auto = $('slopeScheme').options[0];
-  auto.textContent = 'Auto: ' + schemeById(autoScheme()).name;
-  if (id === slopeShown) return;
-  slopeShown = id;
-  $('slopeRows').innerHTML = schemeById(id).legend.map((b) =>
-    `<div class="sl-row"><i style="background:${b.color}"></i>${esc(b.label)}</div>`).join('');
-  slopeTiles.setUrl(slopeTileUrl(id));
-  if (slopeLayer && S.preview && S.preview.slope) slopeLayer.setUrl(S.preview.slope[id]);
-}
-function showSlope(p, c) {
-  clearSlope();
-  if (!p.slope) return;
-  slopeLayer = L.imageOverlay(p.slope[slopeScheme()], [[c[2][0], c[0][1]], [c[0][0], c[1][1]]],
-    { opacity: S.slopeOpacity, interactive: false, pane: slopePane('slope', 412) });   // above the live tiles, below trails and lifts
-  applySlope();
-}
-function clearSlope() {
-  if (slopeLayer) { map.removeLayer(slopeLayer); slopeLayer = null; }
-  applySlope();
-}
-function slopeNote() {
-  const note = $('slopeLegend').querySelector('.sl-note');
-  if (note) note.classList.toggle('hidden', !S.slopeOn || map.getZoom() >= SLOPE_MIN_ZOOM);
-}
-function applySlope() {
-  const on = S.slopeOn;
-  $('slopeBtn').classList.toggle('on', on);
-  $('slopeLegend').classList.toggle('hidden', !on || S.slopeKeyHidden);
-  $('slopeKeyBtn').classList.toggle('hidden', !on || !S.slopeKeyHidden);
-  for (const l of [slopeTiles, slopeLayer]) {
-    if (l) { if (on) l.addTo(map); else map.removeLayer(l); }
-  }
-  slopeNote();
-}
-function setupSlope(cfg) {
-  slopeCfg = cfg;
-  slopeTiles = L.tileLayer(slopeTileUrl(slopeScheme()),
-    { minZoom: SLOPE_MIN_ZOOM, maxZoom: 18, maxNativeZoom: 15, keepBuffer: 2, opacity: S.slopeOpacity,
-      pane: slopePane('slopeTiles', 405) });
-  $('slopeLegend').innerHTML =
-    '<div class="sl-head"><select id="slopeScheme" title="Trail colours: each region colours its trails differently">' +
-    '<option value="auto"></option>' +
-    cfg.schemes.map((sc) => `<option value="${esc(sc.id)}">${esc(sc.name)}</option>`).join('') + '</select>' +
-    '<button id="slopeHide" title="Hide the map key (the slopes stay on the map)" aria-label="Hide the map key">✕</button></div>' +
-    '<div id="slopeRows"></div>' +
-    '<div class="sl-note hidden">Zoom in to see the slopes</div>' +
-    '<label class="sl-op">Opacity <input type="range" id="slopeOp" min="0.2" max="1" step="0.05"></label>';
-  const sel = $('slopeScheme');
-  sel.value = cfg.schemes.some((sc) => sc.id === S.slopeScheme) ? S.slopeScheme : 'auto';
-  sel.onchange = () => { S.slopeScheme = sel.value; renderSlopeScheme(); call('set_setting', 'slope_scheme', S.slopeScheme); };
-  const op = $('slopeOp');
-  op.value = S.slopeOpacity;
-  op.oninput = () => {
-    S.slopeOpacity = +op.value;
-    for (const l of [slopeTiles, slopeLayer]) if (l) l.setOpacity(S.slopeOpacity);
-  };
-  op.onchange = () => call('set_setting', 'slope_opacity', S.slopeOpacity);
-  const keyHidden = (hidden) => {
-    S.slopeKeyHidden = hidden;
-    applySlope();
-    call('set_setting', 'slope_key_hidden', hidden);
-  };
-  $('slopeHide').onclick = () => keyHidden(true);
-  $('slopeKeyBtn').onclick = () => keyHidden(false);
-  map.on('zoomend', slopeNote);
-  map.on('moveend', renderSlopeScheme);
-  renderSlopeScheme();
-}
-$('slopeBtn').onclick = () => { S.slopeOn = !S.slopeOn; applySlope(); call('set_setting', 'slope', S.slopeOn); };
 
 /* ------------------------------------------------------------ settings */
 
@@ -778,7 +675,7 @@ $('againBtn').onclick = () => {
   S.touched = { biome: false, treeline: false, snow: false, name: false };
   S.preview = null;
   if (overlay) { map.removeLayer(overlay); overlay = null; }
-  clearSlope();
+  Slope.clear();
   clearOsm();
   $('overlayBtn').disabled = true;
   lockTerrain(true);
@@ -977,9 +874,6 @@ async function start() {
   layers.osm = tileLayer('osm', 19);
   layers.sat = tileLayer('sat', 19);
   setLayer(st.layer || 'topo');
-  if (typeof st.slope_opacity === 'number') S.slopeOpacity = Math.min(1, Math.max(0.2, st.slope_opacity));
-  if (typeof st.slope_scheme === 'string') S.slopeScheme = st.slope_scheme;
-  S.slopeKeyHidden = st.slope_key_hidden === true;
   const v = st.view;
   if (v && isFinite(v.lat) && isFinite(v.lon)) {
     S.sq = { lat: v.lat, lon: v.lon, km: Math.max(S.limits.min_km, Math.min(S.limits.max_km, v.km || 8)) };
@@ -987,9 +881,7 @@ async function start() {
   } else {
     map.setView([S.sq.lat, S.sq.lon], 11);
   }
-  setupSlope(r.slope);                   // after the view is set: 'Automatic' goes by where the map is
-  S.slopeOn = st.slope === true;
-  applySlope();
+  Slope.setup(r.slope, st);                // slope.js; after the view is set: its 'Auto' colours go by where the map is
   $('size').min = S.limits.min_km; $('size').max = S.limits.max_km; $('size').value = S.sq.km;
   drawSquare();
   renderUnits();
