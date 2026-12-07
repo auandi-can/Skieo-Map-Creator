@@ -6,6 +6,7 @@ opens at most 6 connections per host:port: slow or failing tile downloads (offli
 queue the app's own requests behind them. Both listen on 127.0.0.1 only; tiles and blobs need the per-run random token
 (no other program or web page can use them as a proxy).
 """
+import functools
 import logging
 import mimetypes
 import secrets
@@ -14,7 +15,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from . import net, paths
+from . import net, paths, slopemap
 
 log = logging.getLogger(__name__)
 LAYERS = {
@@ -22,7 +23,11 @@ LAYERS = {
     'topo': dict(url='https://tile.opentopomap.org/{z}/{x}/{y}.png', max_zoom=17),
     'sat': dict(url='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
                 max_zoom=19, accept='image/jpeg'),
+    # worked out here from elevation tiles (slopemap.py); the map enlarges zoom 15 when zoomed in further
 }
+for _sid in slopemap.SCHEMES:          # one layer per colour scheme: slope-na, slope-eu, ...
+    LAYERS['slope-' + _sid] = dict(render=functools.partial(slopemap.tile, scheme=_sid), max_zoom=slopemap.MAX_Z,
+                                   folder='slope%d-%s' % (slopemap.TILE_VERSION, _sid))
 TILE_DAYS = 14
 TILE_CACHE_MB = 400
 TOKEN = secrets.token_urlsafe(24)
@@ -63,14 +68,17 @@ def tile(layer, z, x, y):
     spec = LAYERS[layer]
     if not (0 <= z <= spec['max_zoom'] and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
         return None
-    f = paths.TILES / layer / str(z) / str(x) / ('%d.png' % y)
+    f = paths.TILES / spec.get('folder', layer) / str(z) / str(x) / ('%d.png' % y)
     if f.is_file() and time.time() - f.stat().st_mtime < TILE_DAYS * 86400:
         return f.read_bytes()
     stale = f.read_bytes() if f.is_file() else None      # stale beats nothing when offline
     try:
         _OfflineGate(layer).check()
-        data = net.get(spec['url'].format(z=z, x=x, y=y), timeout=20, retries=1, per_host=2, accept=spec.get('accept', 'image/png'),
-                       cancel=_OfflineGate(layer))
+        if 'render' in spec:
+            data = spec['render'](z, x, y, cancel=_OfflineGate(layer))
+        else:
+            data = net.get(spec['url'].format(z=z, x=x, y=y), timeout=20, retries=1, per_host=2,
+                           accept=spec.get('accept', 'image/png'), cancel=_OfflineGate(layer))
     except net.Cancelled:
         return stale
     except net.NetError as e:

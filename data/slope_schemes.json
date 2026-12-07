@@ -1,0 +1,59 @@
+{
+  "_about": [
+    "Colour schemes of the slope angle layer (skieo_creator/slopemap.py), one colour per band, in hex.",
+    "The bands are the same in every scheme: 2-4, 5-9, 10-14, 15-19, 20-24, 25-29, 30-34, 35-39, 40-44, 45-54, 55+ degrees",
+    "(under 2 is flat and stays clear). They fall in three groups that match the trail ratings: 2-14 easy, 15-24",
+    "intermediate, 25+ difficult (Germany and Austria rate a blue piste up to a 25% gradient, ~14 deg, a red one up to 40%,",
+    "~22 deg). Each scheme colours the groups with its region's trail colours.",
+    "regions: where 'Automatic' picks each scheme, tried in order, by the map's centre: polygons of [lon, lat] points;",
+    "anywhere else gets 'default'. Rough outlines: pick a scheme in the legend where the automatic one is wrong.",
+    "After changing a colour, raise TILE_VERSION in slopemap.py so the tiles kept on disk are made again."
+  ],
+  "default": "na",
+  "schemes": [
+    {
+      "id": "na",
+      "name": "North America, Oceania (green, blue, black)",
+      "colors": ["abffc1", "45db59", "288235", "128ce2", "0a5589",
+                 "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
+    },
+    {
+      "id": "eu",
+      "name": "Europe (blue, red, black)",
+      "colors": ["b8dcff", "128ce2", "0a5589", "ff1e1e", "ba151c",
+                 "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
+    },
+    {
+      "id": "fr",
+      "name": "France, Spain, Scandinavia (green, blue, red, black)",
+      "colors": ["abffc1", "45db59", "128ce2", "ff1e1e", "ba151c",
+                 "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
+    },
+    {
+      "id": "jp",
+      "name": "Japan (green, red, black)",
+      "colors": ["abffc1", "45db59", "288235", "ff1e1e", "ba151c",
+                 "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
+    }
+  ],
+  "regions": [
+    {"scheme": "fr", "name": "France",
+     "polygon": [[-4.9, 48.4], [-1.9, 49.75], [1.6, 50.95], [2.55, 51.1], [4.2, 50.05], [4.9, 49.8], [5.85, 49.5],
+                 [6.4, 49.2], [8.2, 49.0], [7.6, 47.6], [6.95, 47.45], [6.47, 46.95], [6.42, 46.79], [6.32, 46.7], [6.13, 46.56], [6.08, 46.4],
+                 [5.96, 46.13], [6.15, 46.14],
+                 [6.31, 46.26], [6.55, 46.4], [6.8, 46.4], [6.8, 46.15], [7.04, 45.93], [6.88, 45.68], [7.18, 45.47],
+                 [7.12, 45.26], [6.98, 45.2], [6.62, 45.1], [6.738, 44.935], [7.05, 44.7], [6.85, 44.5], [7.2, 44.18],
+                 [7.7, 44.15], [7.53, 43.78], [6.0, 42.9], [4.5, 43.3], [3.2, 42.4], [1.7, 42.45], [-1.8, 43.35],
+                 [-1.3, 46.0], [-2.6, 47.3]]},
+    {"scheme": "fr", "name": "Spain, Andorra, Portugal",
+     "polygon": [[-10.0, 43.9], [-1.8, 43.5], [1.7, 42.6], [3.4, 42.45], [3.6, 41.0], [0.5, 38.0], [-2.0, 36.3],
+                 [-6.5, 35.8], [-10.0, 36.5]]},
+    {"scheme": "fr", "name": "Norway, Sweden, Finland",
+     "polygon": [[4.0, 58.0], [10.5, 59.0], [12.5, 55.3], [16.0, 55.8], [19.5, 60.0], [22.0, 59.8], [27.5, 60.2],
+                 [30.5, 61.5], [32.0, 70.0], [29.0, 71.5], [15.0, 70.5], [4.0, 62.5]]},
+    {"scheme": "jp", "name": "Japan",
+     "polygon": [[129.5, 30.0], [146.5, 30.0], [146.5, 46.0], [139.0, 46.0], [133.0, 37.0], [129.5, 34.5]]},
+    {"scheme": "eu", "name": "rest of Europe",
+     "polygon": [[-25.0, 35.0], [45.0, 35.0], [45.0, 72.0], [-25.0, 72.0]]}
+  ]
+}
