@@ -365,4 +365,4 @@ document.querySelectorAll('[data-tex]').forEach((b) => {
   };
 });
 
-window.terrain3d = { open, close };
+window.terrain3d = { open, close, view: () => R };

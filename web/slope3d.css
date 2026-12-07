@@ -1,0 +1,11 @@
+/* Slope angle in the 3D view (slope3d.js): its key, under the view's buttons. Uses style.css's HUD look. */
+#v3dSlopeKey { position: absolute; top: 62px; right: 16px; z-index: 2; padding: 9px 12px; font-size: 12.5px; max-width: 300px; }
+#v3dSlopeKey .s3-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+#v3dSlopeKey .s3-head span { color: #c4d1da; font-size: 12px; }
+#v3dSlopeKey .s3-grid { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 10px; align-items: center; }
+#v3dSlopeKey .s3-band { display: flex; align-items: center; gap: 8px; }
+#v3dSlopeKey i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .35); flex: none; }
+#v3dSlopeKey .s3-col { color: #c4d1da; font-size: 11.5px; text-align: right; }
+#v3dSlopeKey .s3-n { text-align: right; font-variant-numeric: tabular-nums; }
+#v3dSlopeKey .s3-ch { color: #f3c969; }
+#v3dSlopeKey .s3-note { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--hud-line); color: #c4d1da; font-size: 11.5px; line-height: 1.35; }
