@@ -67,6 +67,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round
 #slopeLegend select { max-width: 340px; margin-bottom: 4px; font: inherit; font-size: 12px; padding: 3px 4px; border-radius: 6px;
   background: #1d2833; color: #e8eef2; border: 1px solid var(--hud-line); }
 #slopeRows { display: grid; gap: 4px; }
+#slopeLegend .sl-head { display: flex; align-items: flex-start; gap: 6px; }
+#slopeLegend .sl-head select { flex: 1; min-width: 0; }
+#slopeHide { background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px; cursor: pointer;
+  padding: 2px 7px; font-size: 12px; line-height: 1.4; }
+#slopeHide:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+#slopeKeyBtn { position: absolute; top: 58px; left: 62px; z-index: 900; }
 #mapHint { position: absolute; bottom: 24px; left: calc((100% - 440px) / 2); transform: translateX(-50%); z-index: 900;
   pointer-events: none; transition: opacity .4s; white-space: nowrap; }
 

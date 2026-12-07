@@ -44,7 +44,8 @@ MAP_DEM = 'dem.npy'                         # a map's heights, in its folder (Re
 PREFIX = 'mc_'
 ORDER_BASE = 1000
 BASE_MARGIN = 40                            # grid cells: the base area (ticket office + parking) stays this far inside
-SETTING_KEYS = ('units', 'layer', 'view', 'slope', 'slope_opacity', 'slope_scheme')
+SETTING_KEYS = ('units', 'layer', 'view', 'slope', 'slope_opacity', 'slope_scheme',
+                'slope_key_hidden')
 # resort names: plain letters / digits / space and a little punctuation (the page turns accents into plain letters)
 NAME_CHARS = re.compile(r"[A-Za-z0-9 '.&()\-]+")
 NAME_RULE = "Names can use letters A-Z, numbers, spaces and - ' . & ( )"

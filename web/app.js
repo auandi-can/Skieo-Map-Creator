@@ -10,7 +10,7 @@ const S = {
   // map tiles come from their own local port, so slow / failing tile downloads never hold up the app's requests
   tiles: /^\d+$/.test(Q.get('tp') || '') ? `http://127.0.0.1:${Q.get('tp')}` : '',
   units: 'ft', layer: 'topo', game: null, biomes: [], limits: { min_km: 3, max_km: 20 },
-  sq: { lat: 45.92, lon: 6.88, km: 8 }, preview: null, osm: null, job: null, maps: [], overlayOn: true, slopeOn: false, slopeOpacity: 0.75, slopeScheme: 'auto',
+  sq: { lat: 45.92, lon: 6.88, km: 8 }, preview: null, osm: null, job: null, maps: [], overlayOn: true, slopeOn: false, slopeOpacity: 0.75, slopeScheme: 'auto', slopeKeyHidden: false,
   touched: { biome: false, treeline: false, snow: false, name: false }, suggestName: '',
   dragging: false, busyPoll: null,
 };
@@ -515,7 +515,7 @@ function slopeTileUrl(id) { return `${S.tiles}/tile/slope-${id}/{z}/{x}/{y}.png?
 function renderSlopeScheme() {                 // the scheme in use changed (picked, or the map moved to another region)
   const id = slopeScheme();
   const auto = $('slopeScheme').options[0];
-  auto.textContent = 'Automatic: ' + schemeById(autoScheme()).name;
+  auto.textContent = 'Auto: ' + schemeById(autoScheme()).name;
   if (id === slopeShown) return;
   slopeShown = id;
   $('slopeRows').innerHTML = schemeById(id).legend.map((b) =>
@@ -541,7 +541,8 @@ function slopeNote() {
 function applySlope() {
   const on = S.slopeOn;
   $('slopeBtn').classList.toggle('on', on);
-  $('slopeLegend').classList.toggle('hidden', !on);
+  $('slopeLegend').classList.toggle('hidden', !on || S.slopeKeyHidden);
+  $('slopeKeyBtn').classList.toggle('hidden', !on || !S.slopeKeyHidden);
   for (const l of [slopeTiles, slopeLayer]) {
     if (l) { if (on) l.addTo(map); else map.removeLayer(l); }
   }
@@ -553,9 +554,10 @@ function setupSlope(cfg) {
     { minZoom: SLOPE_MIN_ZOOM, maxZoom: 18, maxNativeZoom: 15, keepBuffer: 2, opacity: S.slopeOpacity,
       pane: slopePane('slopeTiles', 405) });
   $('slopeLegend').innerHTML =
-    '<select id="slopeScheme" title="Trail colours: each region colours its trails differently">' +
+    '<div class="sl-head"><select id="slopeScheme" title="Trail colours: each region colours its trails differently">' +
     '<option value="auto"></option>' +
     cfg.schemes.map((sc) => `<option value="${esc(sc.id)}">${esc(sc.name)}</option>`).join('') + '</select>' +
+    '<button id="slopeHide" title="Hide the map key (the slopes stay on the map)" aria-label="Hide the map key">✕</button></div>' +
     '<div id="slopeRows"></div>' +
     '<div class="sl-note hidden">Zoom in to see the slopes</div>' +
     '<label class="sl-op">Opacity <input type="range" id="slopeOp" min="0.2" max="1" step="0.05"></label>';
@@ -569,6 +571,13 @@ function setupSlope(cfg) {
     for (const l of [slopeTiles, slopeLayer]) if (l) l.setOpacity(S.slopeOpacity);
   };
   op.onchange = () => call('set_setting', 'slope_opacity', S.slopeOpacity);
+  const keyHidden = (hidden) => {
+    S.slopeKeyHidden = hidden;
+    applySlope();
+    call('set_setting', 'slope_key_hidden', hidden);
+  };
+  $('slopeHide').onclick = () => keyHidden(true);
+  $('slopeKeyBtn').onclick = () => keyHidden(false);
   map.on('zoomend', slopeNote);
   map.on('moveend', renderSlopeScheme);
   renderSlopeScheme();
@@ -970,6 +979,7 @@ async function start() {
   setLayer(st.layer || 'topo');
   if (typeof st.slope_opacity === 'number') S.slopeOpacity = Math.min(1, Math.max(0.2, st.slope_opacity));
   if (typeof st.slope_scheme === 'string') S.slopeScheme = st.slope_scheme;
+  S.slopeKeyHidden = st.slope_key_hidden === true;
   const v = st.view;
   if (v && isFinite(v.lat) && isFinite(v.lon)) {
     S.sq = { lat: v.lat, lon: v.lon, km: Math.max(S.limits.min_km, Math.min(S.limits.max_km, v.km || 8)) };
