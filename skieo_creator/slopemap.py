@@ -14,18 +14,28 @@ only larger, tiles from different data match, and the loaded square's overlay li
 Live tiles come from Mapterhorn's elevation tiles, which the app already loads terrain from (`dem_sources.Mapterhorn`):
 zoom 12 covers the whole world (Copernicus, ~30 m), zoom 13 to 15 only where it has a country's own model (lidar, 1 to
 10 m), so each tile uses the finest one there is. The loaded terrain's overlay is worked out from the 2017 x 2017 grid
-the map is built from, whatever the source."""
+the map is built from, whatever the source.
+
+Self-contained: besides its own files (web/slope.js, which loads web/slope.css; data/slope_schemes.json), the app only
+gains one line in api.py (importing this module) and one in index.html (the script). Imported, it adds its tile
+layers to the local tile server and serves them itself (_serve_tiles), and adds the page's calls and its settings to
+the app's API (_add_calls)."""
+import base64
 import functools
 import io
 import json
+import logging
 import math
 import threading
+import time
 from collections import OrderedDict
 
 import numpy as np
 from PIL import Image
 
 from . import dem, net, paths, server
+
+log = logging.getLogger(__name__)
 
 SETTING_KEYS = ('slope', 'slope_opacity', 'slope_scheme', 'slope_key_hidden')   # kept with the app's settings (api.py)
 SMOOTH_M = 20.0            # metres: the gaussian the heights are smoothed with before the slope is measured
@@ -204,12 +214,63 @@ def tile(z, x, y, scheme=DEFAULT, cancel=net.NEVER):
 
 # ---------------------------------------------------------------- the tile server's layers
 
-def _register():
+def _serve_tiles():
     """one tile layer per colour scheme in the local tile server (server.py): slope-na, slope-eu, ...; the page asks for
-    /tile/slope-<scheme>/z/x/y.png. Kept in their own cache folders, made again when TILE_VERSION goes up."""
+    /tile/slope-<scheme>/z/x/y.png. The server's tile() downloads its layers; these are made here instead, so it is
+    wrapped: a slope layer's tile is read from or made into its own cache folder (made again when TILE_VERSION goes
+    up), every other layer goes to the server's own tile()."""
     for sid in SCHEMES:
         server.LAYERS['slope-' + sid] = dict(render=functools.partial(tile, scheme=sid), max_zoom=MAX_Z,
                                              folder='slope%d-%s' % (TILE_VERSION, sid))
+    download = server.tile
+
+    def serve(layer, z, x, y):
+        spec = server.LAYERS[layer]
+        if 'render' not in spec:
+            return download(layer, z, x, y)
+        if not (0 <= z <= spec['max_zoom'] and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
+            return None
+        f = paths.TILES / spec['folder'] / str(z) / str(x) / ('%d.png' % y)
+        if f.is_file() and time.time() - f.stat().st_mtime < server.TILE_DAYS * 86400:
+            return f.read_bytes()
+        stale = f.read_bytes() if f.is_file() else None          # stale beats nothing when offline
+        try:
+            data = spec['render'](z, x, y, cancel=net.NEVER)
+        except (net.Cancelled, net.NetError) as e:
+            log.warning('slope tile %s/%d/%d/%d: %s', layer, z, x, y, e)
+            return stale
+        paths.atomic_write(f, data)
+        return data
+
+    server.tile = serve
 
 
-_register()
+def _add_calls():
+    """the page's calls on the app's API (api.Api), wrapped like its own ({'ok': True, ...} or an error message), and
+    the layer's settings among the ones the app keeps"""
+    from . import api
+    api.SETTING_KEYS = tuple(api.SETTING_KEYS) + tuple(k for k in SETTING_KEYS if k not in api.SETTING_KEYS)
+
+    def slope_init(self):
+        """the colour schemes and the layer's saved settings"""
+        return dict(config=for_page(), settings={k: self._settings.get(k) for k in SETTING_KEYS})
+
+    def slope_overlay(self):
+        """the loaded square's overlay in every scheme (PNG data URLs), with the square it is for"""
+        pv = self._preview
+        if not pv:
+            return dict(loaded=False)
+        size_m = pv['size_km'] * 1000.0
+        imgs = {}
+        for sid, img in render(pv['dem'], size_m).items():
+            b = io.BytesIO()
+            img.save(b, 'PNG')
+            imgs[sid] = 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode('ascii')
+        return dict(loaded=True, lat=pv['lat'], lon=pv['lon'], size_km=pv['size_km'], images=imgs)
+
+    for fn in (slope_init, slope_overlay):
+        setattr(api.Api, fn.__name__, api.Api._safe(fn))
+
+
+_serve_tiles()
+_add_calls()

@@ -5,16 +5,16 @@
    per region's trail colours (data/slope_schemes.json): 'auto' picks the scheme of where the map is, or one is chosen in
    the key.
 
-   Self-contained: one global, Slope, which app.js calls at four points:
-     Slope.setup(r.slope, settings)  start(), once the map has its view (init's 'slope' and the saved settings)
-     Slope.show(preview, corners)    showPreview(): the loaded square's overlay
-     Slope.clear()                   the loaded terrain is dropped (the area changed, "Make another")
-   It uses app.js's $, S (tiles, token, preview), map, call and esc, and adds its own elements to the page. */
+   Self-contained: one global, Slope. index.html loads it after app.js; it loads its own slope.css, sets itself up once
+   the app's window is ready and the map has its view (skieo_creator/slopemap.py adds the calls it uses), and follows
+   the loaded terrain by wrapping two of app.js's functions: showPreview() (terrain loaded: the square's overlay) and
+   lockTerrain(true) (the loaded terrain is dropped: the area changed, "Make another"). It uses app.js's $, S (tiles,
+   token, preview), map, call, esc and corners, and adds its own elements to the page. */
 
 const Slope = (() => {
   const MIN_ZOOM = 10;               // the tiles start here (coarser, every slope comes out too gentle)
   const st = { on: false, opacity: 0.75, scheme: 'auto', keyHidden: false };
-  let cfg = null, tiles = null, overlay = null, shown = '';
+  let cfg = null, tiles = null, overlay = null, shown = '', images = null;
 
   function pane(name, z) {
     if (!map.getPane(name)) { const p = map.createPane(name); p.style.zIndex = z; p.style.pointerEvents = 'none'; }
@@ -45,7 +45,7 @@ const Slope = (() => {
     $('slopeRows').innerHTML = schemeById(id).legend.map((b) =>
       `<div class="sl-row"><i style="background:${b.color}"></i>${esc(b.label)}</div>`).join('');
     tiles.setUrl(tileUrl(id));
-    if (overlay && S.preview && S.preview.slope) overlay.setUrl(S.preview.slope[id]);
+    if (overlay && images) overlay.setUrl(images[id]);
   }
   function note() {
     const n = $('slopeLegend').querySelector('.sl-note');
@@ -115,15 +115,42 @@ const Slope = (() => {
 
   function clear() {
     if (overlay) { map.removeLayer(overlay); overlay = null; }
+    images = null;
     if (cfg) apply();
   }
 
-  function show(p, c) {               // c: the square's corners (app.js corners())
+  async function show(p) {            // the loaded terrain p (app.js showPreview's): its overlay, worked out in Python
     clear();
-    if (!cfg || !p.slope) return;
-    overlay = L.imageOverlay(p.slope[scheme()], [[c[2][0], c[0][1]], [c[0][0], c[1][1]]],
+    if (!cfg) return;
+    const r = await call('slope_overlay');
+    if (!r.ok || !r.loaded || S.preview !== p) return;     // dropped or loaded again meanwhile
+    images = r.images;
+    const c = corners(r.lat, r.lon, r.size_km);
+    overlay = L.imageOverlay(images[scheme()], [[c[2][0], c[0][1]], [c[0][0], c[1][1]]],
       { opacity: st.opacity, interactive: false, pane: pane('slope', 412) });   // above the live tiles, below trails and lifts
     apply();
+  }
+
+  // follow the loaded terrain through app.js's own functions (global function declarations, so they can be wrapped)
+  function follow() {
+    const showPreview = window.showPreview, lockTerrain = window.lockTerrain;
+    window.showPreview = function (p) { const r = showPreview.apply(this, arguments); show(p); return r; };
+    window.lockTerrain = function (lock) { const r = lockTerrain.apply(this, arguments); if (lock) clear(); return r; };
+  }
+
+  async function boot() {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'slope.css';
+    document.head.appendChild(css);
+    follow();
+    const ready = () => new Promise((ok) => {
+      if (window.pywebview && window.pywebview.api) ok(); else window.addEventListener('pywebviewready', ok, { once: true });
+    });
+    await ready();
+    const r = await call('slope_init');
+    if (!r.ok) return;
+    map.whenReady(() => setup(r.config, r.settings));     // after app.js's start() gives the map its view
   }
 
   // read-only view for tests (tests/ui_drive_slope.py)
@@ -133,5 +160,7 @@ const Slope = (() => {
       tileLayer: tiles ? tiles._url.split('/')[4] : '', tileOpacity: tiles ? tiles.options.opacity : null };
   }
 
-  return { setup, show, clear, state };
+  return { setup, show, clear, state, boot };
 })();
+
+Slope.boot();

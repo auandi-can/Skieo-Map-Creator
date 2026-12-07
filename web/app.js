@@ -174,7 +174,6 @@ function areaChanged() {
   if (p && !same) {
     S.preview = null;
     if (overlay) { map.removeLayer(overlay); overlay = null; }
-    Slope.clear();
     clearOsm();
     $('overlayBtn').disabled = true;
     lockTerrain(true);
@@ -392,7 +391,6 @@ function showPreview(p) {
   if (S.overlayOn) overlay.addTo(map);
   $('overlayBtn').disabled = false;
   $('overlayBtn').classList.toggle('on', S.overlayOn);
-  Slope.show(p, c);
   applyDefaults(p.defaults);
   if (!S.touched.name && S.suggestName) $('name').value = S.suggestName;
   checkName();
@@ -675,7 +673,6 @@ $('againBtn').onclick = () => {
   S.touched = { biome: false, treeline: false, snow: false, name: false };
   S.preview = null;
   if (overlay) { map.removeLayer(overlay); overlay = null; }
-  Slope.clear();
   clearOsm();
   $('overlayBtn').disabled = true;
   lockTerrain(true);
@@ -881,7 +878,6 @@ async function start() {
   } else {
     map.setView([S.sq.lat, S.sq.lon], 11);
   }
-  Slope.setup(r.slope, st);                // slope.js; after the view is set: its 'Auto' colours go by where the map is
   $('size').min = S.limits.min_km; $('size').max = S.limits.max_km; $('size').value = S.sq.km;
   drawSquare();
   renderUnits();

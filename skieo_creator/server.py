@@ -63,17 +63,14 @@ def tile(layer, z, x, y):
     spec = LAYERS[layer]
     if not (0 <= z <= spec['max_zoom'] and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
         return None
-    f = paths.TILES / spec.get('folder', layer) / str(z) / str(x) / ('%d.png' % y)
+    f = paths.TILES / layer / str(z) / str(x) / ('%d.png' % y)
     if f.is_file() and time.time() - f.stat().st_mtime < TILE_DAYS * 86400:
         return f.read_bytes()
     stale = f.read_bytes() if f.is_file() else None      # stale beats nothing when offline
     try:
         _OfflineGate(layer).check()
-        if 'render' in spec:                   # a layer made here, not downloaded (slopemap.py adds them)
-            data = spec['render'](z, x, y, cancel=_OfflineGate(layer))
-        else:
-            data = net.get(spec['url'].format(z=z, x=x, y=y), timeout=20, retries=1, per_host=2, accept=spec.get('accept', 'image/png'),
-                           cancel=_OfflineGate(layer))
+        data = net.get(spec['url'].format(z=z, x=x, y=y), timeout=20, retries=1, per_host=2, accept=spec.get('accept', 'image/png'),
+                       cancel=_OfflineGate(layer))
     except net.Cancelled:
         return stale
     except net.NetError as e:
