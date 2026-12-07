@@ -863,3 +863,4 @@ class Api:
 
 
 from . import slopemap  # noqa: E402,F401  (the slope angle layer: adds its map tiles and its calls, see slopemap.py)
+from . import skished  # noqa: E402,F401  (testing tool: adds its calls to Api, see skished.register)
