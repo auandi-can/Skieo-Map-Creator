@@ -23,7 +23,7 @@ For players, see the [README](../README.md).
    `dem_sources.VERSION` goes up when sources change.
 2. **The template and the game's data**: every map is the Map Creator's own template (`data/map_template.zip`), made from
    scratch in the mod kit and laid out like the game's own maps: a level (landscape of 32 x 32 components, the
-   environment settings, 64 snow shell pieces, the edge wall, the game mode and the shared level), a forest, map
+   environment settings, the edge wall, the game mode and the shared level), a forest, map
    preview, height texture and starting save asset, each of the game's own classes holding only our values (see
    "The map template" below). `gamedata.py` reads from the player's game, with retoc, into a cache: the stock map
    Mad River Glen for one thing only, the compiled terrain material that every game map carries (made from the
@@ -46,7 +46,6 @@ For players, see the [README](../README.md).
      at most `trees.TREE_BUDGET` instances, as many as the game's own biggest maps, unless the map is made in
      experimental mode) thins out, least around the lifts and trails, the trees it keeps a size larger where that
      keeps the ground covered (`data/tree_meshes.json`: the meshes of each kind of tree, see below).
-   - **Snow piles:** written from a cooked template mesh (`shells.py`, `data/shell_template.*`).
    - **Terrain material:** a package of the map's own (`MI_<slug>_Terrain`) holding the game's compiled terrain
      material instance, taken from the stock map in the player's game with the package around it made new
      (`engine/terrain_material.py`: the stock map's name and import tables kept, so the material's data is used as
@@ -133,10 +132,9 @@ save asset, made from scratch in the mod kit (`D:\SkiModKit`, the Unreal editor 
 by `mod-loader-upload/kit/maptemplate.py`. Its editor script (`SkiModKit/Scripts/kit/build_map_template.py`, with
 `MapKit` in the kit's editor module) makes a new level without World Partition and puts in it what the game's own
 maps have, from the game's classes in the kit's stub of the game's module: a landscape of 32 x 32 components of 63
-quads (heights from a tilted plane, so every component has a height range of its own), the environment settings, 64
-snow shell pieces, the edge wall, the game mode, and the shared level always loaded. Stand-ins take the place of the
-game's assets the level refers to (the terrain, rock and snow materials, the game mode, the shared level, the snow
-meshes) and are never cooked: the level only names them. The landscape's material instances point at a stand-in for
+quads (heights from a tilted plane, so every component has a height range of its own), the environment settings,
+the edge wall, the game mode, and the shared level always loaded. Stand-ins take the place of the game's assets the
+level refers to (the terrain and rock materials, the game mode, the shared level) and are never cooked: the level only names them. The landscape's material instances point at a stand-in for
 the terrain material package each map gets from the player's game.
 
 `maptemplate.py` cooks only the template's packages, converts them to the 5.7 layout retoc reads, checks retoc takes
@@ -199,10 +197,10 @@ python packaging/make_save_template.py <a .sav with a ticket office> <out>\SkiRe
 
 | Path | What |
 |---|---|
-| `skieo_creator/` | app: `main.py` (window), `api.py` (calls from the page), `system.py` (Windows / macOS differences), `builder.py`, `trees.py`, `shells.py`, `dem.py` and `dem_sources.py` (elevation), `crs.py` (map projections), `cog.py` (GeoTIFFs over range requests), `install.py`, `oldmods.py`, `update.py` ... |
+| `skieo_creator/` | app: `main.py` (window), `api.py` (calls from the page), `system.py` (Windows / macOS differences), `builder.py`, `trees.py`, `dem.py` and `dem_sources.py` (elevation), `crs.py` (map projections), `cog.py` (GeoTIFFs over range requests), `install.py`, `oldmods.py`, `update.py` ... |
 | `skieo_creator/engine/` | writers for the cooked map data (heightmaps, providers, bounds, collision, frame, headers, materials), the terrain material package (`terrain_material.py`), the check of the game's map layout (`stockcheck.py`) |
 | `web/` | the UI (HTML / CSS / JS) and vendored Leaflet + three.js |
-| `data/` | `map_template.zip`, the map template (see above); the cooked snow-shell template; `save_template.bin` and `resort_templates.bin`, blank save records (from `packaging/make_save_template.py` and `make_resort_templates.py`); the tree meshes, patterns and forest statistics |
+| `data/` | `map_template.zip`, the map template (see above); `save_template.bin` and `resort_templates.bin`, blank save records (from `packaging/make_save_template.py` and `make_resort_templates.py`); the tree meshes, patterns and forest statistics |
 | `tools/` | retoc.exe (MIT, https://github.com/trumank/retoc) and its license, both shipped in the exe; retoc, the macOS build, shipped in the macOS app. Nothing else goes here: `verify_exe.py` fails the release build on any file in `tools/`, `web/` or `data/` the exe doesn't ship (but `tools/retoc`) |
 | `packaging/` | PyInstaller spec, build script, icon, version info, credits (`THIRD-PARTY.txt`), `verify_exe.py`; developer scripts the exe doesn't ship, such as `make_tree_patterns.py` and `make_tree_meshes.py` |
 | `docs/` | this file and the README's screenshots |
@@ -213,7 +211,7 @@ python packaging/make_save_template.py <a .sav with a ticket office> <out>\SkiRe
 | `tests/test_elevation.py` | self-check of the map projections against published coordinates, sampling a raster from its projection, merging sources, the COG reader and its decoders |
 | `tests/dem_live.py` | live check of each elevation source on a real ski area against Mapterhorn and Terrain Tiles: coverage, offset, and the shift that lines them up (0, 0 when in place); downloads data |
 | `tests/test_update.py` | self-check of the self-update (release lookup, checksums, swapping the exe) without the network |
-| `tests/test_install.py` | self-check of the map list entries (never a tutorial map, the once-only rebuild of older ones) |
+| `tests/test_install.py` | self-check of the map list entries (never a tutorial map, the rebuild after an update, maps of an older format refused and left out) |
 | `tests/test_map_package.py` | self-check that a map package holds only a map, with stand-in containers made from the game's files (skipped without the game) |
 | `tests/test_oldmods.py` | self-check of taking out what the old Mod Library installed, in stand-in game folders |
 | `tests/test_main.py` | self-check of the empty-window guard (a second try, then a message) with a stand-in window |

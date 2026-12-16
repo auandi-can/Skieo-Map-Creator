@@ -8,7 +8,6 @@ filled in with:
     its own landscape and heightfield GUIDs
   * its own names: every renamed string keeps its length (slug = 14 chars like the template's 'maptemplate000',
     starting save = 26 chars like 'IS_Map_maptemplate000_tuto')
-  * its own 64 snow shell meshes (snow piles / drifts, see shells.py), or none (white ground only) without the template
   * its own forest, height texture and map preview, and with the real resort a starting save (startsave.py)
   * the game's compiled terrain material, from the player's game (terrain_material.py): the one thing a map has that
     cannot be made from scratch
@@ -32,7 +31,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import canopy, gamedata, net, resort, shells, startsave, trees
+from . import canopy, gamedata, net, resort, startsave, trees
 from .engine import collision_write as cw
 from .engine import component_bounds as cb
 from .engine import frame as FR
@@ -53,7 +52,8 @@ IS_OLD = 'IS_Map_%s_tuto' % TSLUG
 TEMPLATE_KEY = 'Map_soda_springs_real'          # entry of the game's map list new entries are copied from
 PREVIEW_K = 2.6173203                           # the stock maps' preview camera: distance / radius of the landscape's
                                                 # bounding sphere (the same to 1e-6 on all of them)
-ENTRY_FORMAT = 4                                 # 4 (1.10): the entry may name no starting save
+ENTRY_FORMAT = 5                                 # 4 (1.10): the entry may name no starting save; 5 (1.12): the
+                                                 # map is laid out for the game's CL9596 (older maps crash it)
 # what a map is built like; maps of an older recipe show "Rebuild recommended" in My Maps
 #   2 (1.1.0): terrain mips made like Unreal's (no cracks at tile borders), edges fitted to the edge wall, tree limit
 #   3 (1.1.1): no trees on cliffs / bare rock (slope falloff; the steepest tree slope is spec['tree_slope'] since 1.1.4)
@@ -66,14 +66,16 @@ ENTRY_FORMAT = 4                                 # 4 (1.10): the entry may name 
 #  10 (1.8.1): dead trees and living krummholz one by one among healthy ones, no dying (were whole stands: bare tops)
 #  11 (1.8.2): forests within the game's budget of tree instances (big maps ran at half the frame rate)
 #  12 (1.10.0): made from the Map Creator's own template, not a copy of a game map; no starting save (as the game's maps)
-RECIPE = 12
-RECIPE_OSM = 16                                   # with the real trails and lifts: 9 (1.6.1) without the glades,
+#  13 (1.12.0): the template of the game's December 2026 update (CL9596: glaciers, no snow shells)
+RECIPE = 13
+RECIPE_OSM = 17                                   # with the real trails and lifts: 9 (1.6.1) without the glades,
                                                   # 10 (1.6.2) a run drawn twice in OSM built once, 11 (1.7.2) the
                                                   # forest round the resort follows the real tree cover, 12 (1.7.3)
                                                   # trail curves follow bends (no folded loops), 13 (1.8.0) the new
                                                   # forests, and each run as wide as its real cut through the forest,
                                                   # 14 (1.8.1) dead trees and krummholz one by one, 15 (1.8.2) the
-                                                  # tree budget, 16 (1.10.0) the template, a starting save of its own
+                                                  # tree budget, 16 (1.10.0) the template, a starting save of its own,
+                                                  # 17 (1.12.0) the template of the game's CL9596
 BUILD_LOCK = threading.Lock()                     # frame.py holds the map frame globally: one build at a time
 
 
@@ -229,36 +231,6 @@ def suggest_base(H, fr):
     return base_site(H, fr, best[1], best[2], radius=30)
 
 
-def noshell(umap, uexp):
-    """zero the StaticMesh reference of each SM_SnowShell_* component (int32 at +23 of the export)"""
-    f, names, _, _ = lh.parse(umap)
-    io_, ni = f['imports_offset'][1], f['imports_count'][1]
-    imps = []
-    for i in range(ni):
-        _, _, cnm, _, _, obj, _ = struct.unpack_from('<iiiiiii', umap, io_ + i * 32)
-        imps.append((names[obj], names[cnm]))
-    eo, ec = f['exports_offset'][1], f['exports_count'][1]
-    nxt = f['cell_imports_offset'][1] if f['cell_imports_offset'][1] > 0 else f['depends_offset'][1]
-    st = (nxt - eo) // ec
-    out = bytearray(uexp)
-    zeroed = 0
-    for i in range(ec):
-        p = eo + i * st
-        n, num = struct.unpack_from('<ii', umap, p + 16)
-        if not names[n].startswith('SM_SnowShell_'):
-            continue
-        sz, so = struct.unpack_from('<qq', umap, p + 28)
-        a = so - len(umap) + 23
-        v = struct.unpack_from('<i', out, a)[0]
-        if not (v < 0 and imps[-v - 1][1] == 'StaticMesh' and imps[-v - 1][0].startswith('SM_SnowShell_')):
-            raise ValueError('snow shell component layout changed')
-        out[a:a + 4] = bytes(4)
-        zeroed += 1
-    if zeroed != 64:
-        raise ValueError('expected 64 snow shell components, found %d' % zeroed)
-    return bytes(out)
-
-
 def preview_pose(fr):
     """(camera location in cm, distance) where the game's own maps put their preview camera: pitch -20, yaw 45, aimed
     at the middle of the landscape's box, PREVIEW_K times its bounding sphere's radius away"""
@@ -282,7 +254,7 @@ def patch_environment(umap, uexp, peak_m, base_m, camera=None):
         ni, nn = struct.unpack_from('<ii', umap, p + 16)
         if names[ni] == 'LevelEnvironmentSettings' and nn:
             sz, so = struct.unpack_from('<qq', umap, p + 28)
-            o = so - len(umap)
+            o = so - len(umap) + 2              # +2: the property header's glacier fragment (game CL9596)
             old = struct.unpack_from('<2f', out, o + 20)
             if not (50 < old[0] < 9000 and -500 < old[1] < old[0]):
                 raise ValueError('environment settings layout changed (%r)' % (old,))
@@ -298,10 +270,8 @@ def patch_environment(umap, uexp, peak_m, base_m, camera=None):
     return bytes(out)
 
 
-def terrain_files(H, fr, gd, names, biome, peak_m, base_m, cancel, progress, with_shells=False):
-    """(umap, uexp, ubulk) of the template with this terrain; with_shells keeps the template's 64 snow shell
-    components and points them at the map's own meshes (FNames keep a trailing _<n> as their number:
-    '.../SM_SnowShell_<i>'), else they draw no mesh"""
+def terrain_files(H, fr, gd, names, biome, peak_m, base_m, cancel, progress):
+    """(umap, uexp, ubulk) of the template with this terrain"""
     ub = gd['ubulk']
     out = bytearray(ub)
     layout = gd['layout']
@@ -324,16 +294,12 @@ def terrain_files(H, fr, gd, names, biome, peak_m, base_m, cancel, progress, wit
             progress(k / 16 * 0.6, 'Writing terrain (%d of 16)...' % k)
     umap = gd['umap']
     um = names.rename(umap, 'map', '/Game/Maps/Generated/' + TMAP, names.p_map)
-    if with_shells:
-        um = lh.edit(um, rename={'/Game/Meshes/SnowShell/%s/SM_SnowShell_%d' % (TMAP, i):
-                                 '/Game/Meshes/SnowShell/%s/SM_SnowShell_%d' % (names.mapn, i) for i in range(8)})[0]
     if biome != 'Northeast':
         um = lh.edit(um, rename={'DA_BiomeSettings_Northeast': 'DA_BiomeSettings_' + biome,
                                  '/Game/Data/DA_BiomeSettings_Northeast': '/Game/Data/DA_BiomeSettings_' + biome})[0]
     cancel.check()
     progress(0.65, 'Fitting the landscape...')
-    ue = pw.patch_providers(umap, gd['uexp'] if with_shells else noshell(umap, gd['uexp']), hts, nts,
-                            scale=fr.root()[3:6])
+    ue = pw.patch_providers(umap, gd['uexp'], hts, nts, scale=fr.root()[3:6])
     g_old, g_new = cb.global_grid(orig, layout), cb.global_grid(hts, layout)
     ue = cb.patch_boxes(umap, ue, g_old, g_new)
     cancel.check()
@@ -505,7 +471,6 @@ def save_asset(gd, gvas):
 
 def check_template(umap, uexp):
     """the template's map against the writers (gamedata checks the game's own map against the template's layout)"""
-    noshell(umap, uexp)
     roots = [e for e in mf.find_exports(umap, 'SceneComponent') if e[0] == 'RootComponent0']
     if len(roots) != 1 or len(mf.find_exports(umap, 'ProceduralMeshComponent')) != 1:
         raise ValueError('landscape root / skirt layout changed')
@@ -633,11 +598,7 @@ def _build(spec, dem, game, out_dir, cancel, progress):
         is_ua = names.rename(is_ua, 'is', '/Game/InitialSaves/' + IS_OLD, names.p_is)
         files.update({C + 'InitialSaves/%s.uasset' % names.is_new: is_ua, C + 'InitialSaves/%s.uexp' % names.is_new: is_ue})
 
-    shell = {}
-    if spec.get('snow_piles', True) and game.snow_piles():
-        shell = shells.shell_files(H, fr.root()[:6], names.mapn, cancel, stage(0.27, 0.37))
-    um, ue, ub = terrain_files(H, fr, gd, names, spec['biome'], peak_m, base_m, cancel, stage(0.37, 0.85),
-                               with_shells=bool(shell))
+    um, ue, ub = terrain_files(H, fr, gd, names, spec['biome'], peak_m, base_m, cancel, stage(0.37, 0.85))
     files.update({
         C + 'Maps/Generated/%s.umap' % names.mapn: um, C + 'Maps/Generated/%s.uexp' % names.mapn: ue,
         C + 'Maps/Generated/%s.ubulk' % names.mapn: ub,
@@ -651,7 +612,6 @@ def _build(spec, dem, game, out_dir, cancel, progress):
         C + 'Generated/DA_MapPreview_%s.uexp' % names.mapn: pv_ue,
         'scriptobjects.bin': gd['scriptobjects'],
     })
-    files.update(shell)
     cancel.check()
     progress(0.87, 'Packing the map...')
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -684,6 +644,6 @@ def _build(spec, dem, game, out_dir, cancel, progress):
     progress(1.0, 'Map built')
     return dict(files=produced, entry=entry_spec(names, spec['name'], spec['biome'], stats, start_save=bool(pl)), preview=img,
                 stats=dict(peak_ft=peak_ft, vert_ft=vert_ft, base_ft=int(round(base_m * 3.28084)),
-                           trees=len(recs) // trees.STRIDE, species=counts, base_rc=[row, col], snow_piles=bool(shell),
+                           trees=len(recs) // trees.STRIDE, species=counts, base_rc=[row, col],
                            lifts=len(pl['lifts']) if pl else 0, trails=len(pl['trails']) if pl else 0,
                            glades=pl['skipped'].get(resort.GLADE, 0) if pl else 0, tree_check=pl['tree_check'] if pl else None))

@@ -2,6 +2,22 @@
 
 Maps made with an older version show **Rebuild recommended** in My Maps: one click on Rebuild gives them the fixes.
 
+## v1.12.0
+- **Works with the game's December update (CL9596), on the main branch and on experts_only.** The Map Creator stopped
+  at the start with "This game version is missing files the creator needs (M_Snow.uasset)". Its maps are now made for
+  the new game version. Since that update the game makes the snow on every map itself, so the Map Creator's snow piles
+  are gone, like the game's own.
+- **Rebuild your maps.** The game crashes as soon as it loads a map made with an older Map Creator. My Maps marks those
+  maps **Rebuild needed** and keeps them out of the game's map list until they are rebuilt: one click on **Rebuild**
+  brings each one back, on the same terrain. A map made with 1.11 or older can't be installed anymore.
+- **The game's new resorts show up.** The Map Creator puts its own copy of the game's map list into the game, with your
+  maps added. That copy kept the resorts of the game version it was made on, so the 25 resorts the game added since
+  November were missing from New Game for anyone with a custom map installed. The list is now made again after every
+  game update.
+- **The Alps are the Swiss Alps.** The game split its Alps into French, Swiss, Austrian and Italian Alps. Maps in the
+  Alps now get the Swiss Alps (the same trees as before), and a rebuild moves older ones over. The Canadian Rockies'
+  snowfall follows the game's new figure (270 inches a year).
+
 ## v1.11.0
 - **Lidar terrain outside the US.** Maps outside the US used about 30 m elevation everywhere; now they take each
   country's own open terrain model where there is one, 0.25 to 10 m and bare earth (no forest or buildings in the

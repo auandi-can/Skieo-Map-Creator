@@ -19,7 +19,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from . import paths, system
+from . import gamedata, paths, system
 from .engine import legacy_header as lh
 from .engine import levelentry as le
 
@@ -28,11 +28,13 @@ log = logging.getLogger(__name__)
 APP_ID = '4493130'          # Ski-E-O! Ski Resort Tycoon
 DEMO_APP_ID = '5012760'     # not supported: the demo's game files are encrypted since its November update
 FORMAT = 1
-FORMATS = (1, 2, 3, 4)  # 2 = the package adds a new map entry ('append'), which installers before 2 can't do;
+FORMATS = (5,)          # 2 = the package adds a new map entry ('append'), which installers before 2 can't do;
                         # 3 = entries are found by map key (registry layout of game build 25996759 and later);
-                        # 4 = the entry may name no starting save (1.10: maps start empty like the game's own)
+                        # 4 = the entry may name no starting save (1.10: maps start empty like the game's own);
+                        # 5 = the map is laid out for the game's CL9596 (December 2026), which crashes on older maps
 REGISTRY_PAK = 'ZZZ_Registry_P'
-REGISTRY_VERSION = 2   # what custom_entry() makes of the entries; 2 (1.7.5): never a tutorial map
+REGISTRY_VERSION = 3   # what custom_entry() makes of the entries; 2 (1.7.5): never a tutorial map; 3 (1.12): maps of
+                       # an older format left out (the game crashes on them)
 STATE_NAME = 'skimap_installer.json'
 ENGINE = 'UE5_7'
 NO_WINDOW = 0x08000000 if os.name == 'nt' else 0
@@ -268,7 +270,11 @@ class Game:
     def read_package(path):
         with zipfile.ZipFile(path) as z:
             m = json.loads(z.read('manifest.json').decode('utf-8'))
-            if m.get('format') not in FORMATS:
+            if not isinstance(m.get('format'), int) or m['format'] < FORMATS[0]:
+                raise InstallError('%s was made with an older version of the Map Creator, and the game crashes on such maps '
+                                   'since its December 2026 update. Rebuild it with Map Creator 1.12 or later.'
+                                   % Path(path).name)
+            if m['format'] not in FORMATS:
                 raise InstallError('%s was made for a different installer version (format %s).' % (Path(path).name, m.get('format')))
             names = set(z.namelist())
             for f in m['files']:
@@ -318,7 +324,7 @@ class Game:
         if old:
             for f in set(old['files']) - set(m['files']):
                 (self.mods / f).unlink(missing_ok=True)
-        st['maps'][m['id']] = {k: m[k] for k in ('id', 'name', 'version', 'order', 'files', 'entry', 'game_build')}
+        st['maps'][m['id']] = {k: m[k] for k in ('id', 'name', 'version', 'order', 'files', 'entry', 'game_build', 'format')}
         self.save_state(st)
         progress('Updating the map list...')
         self.rebuild_registry(st)
@@ -355,12 +361,20 @@ class Game:
 
     def rebuild_registry(self, st=None):
         st = st or self.state()
-        maps = sorted(st['maps'].values(), key=lambda m: (m['order'], m['id']))
+        # maps installed in an older format stay installed but out of the list (the game crashes on them) until rebuilt
+        maps = sorted((m for m in st['maps'].values() if m.get('format') in FORMATS), key=lambda m: (m['order'], m['id']))
         reg = [self.mods / (REGISTRY_PAK + ext) for ext in ('.pak', '.ucas', '.utoc')]
-        if not maps:
+        if not maps:                                    # the game's own list
             for f in reg:
                 f.unlink(missing_ok=True)
-            return
+        else:
+            self._write_registry(maps, reg)
+        st['registry'] = REGISTRY_VERSION
+        st['registry_game'] = gamedata.game_fingerprint(self.folder)     # the game version whose own list it holds
+        self.save_state(st)
+
+    def _write_registry(self, maps, reg):
+        """the game's map list with these maps' entries, into ~mods as the container files reg"""
         work = Path(tempfile.mkdtemp(prefix='.skimap_', dir=system.work_root(self.folder)))
         try:
             ua, ue, so = extract_registry(self.paks, work)
@@ -385,13 +399,13 @@ class Game:
                 os.replace(str(f) + '.part', f)
         finally:
             paths.remove_tree(work)
-        st['registry'] = REGISTRY_VERSION
-        self.save_state(st)
 
     def registry_stale(self):
-        """the installed map list was built by an older version (custom_entry changed since): rebuild it once"""
+        """the installed map list was built by an older version (custom_entry changed since) or holds another game
+        version's own maps (an update adds resorts, which the old list would hide): rebuild it once"""
         st = self.state()
-        return bool(st['maps']) and st.get('registry', 1) < REGISTRY_VERSION
+        return bool(st['maps']) and (st.get('registry', 1) < REGISTRY_VERSION
+                                     or st.get('registry_game') != gamedata.game_fingerprint(self.folder))
 
 
 def run_retoc(args):
@@ -622,8 +636,7 @@ def apply_entry(ua, ue, spec):
 
 def make_package(path, manifest, files_dir):
     manifest = dict(manifest, format=manifest.get('format') or (2 if 'append' in manifest['entry'] else 1))
-    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:     # maps with snow
-                                                                                                  # shells are ~280 MB
+    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:     # big files: fast level
         z.writestr('manifest.json', json.dumps(manifest, indent=1))
         for f in manifest['files']:
             z.write(Path(files_dir) / f, f)

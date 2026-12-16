@@ -23,7 +23,8 @@ assert ['DioramaVariantMap', 'ref', 'None', 'None'] in fixed['set'] and 'None' i
 assert ['InitialSave', 'initial_save'] in fixed['set'], 'the starting save stays'
 assert install.custom_entry(fixed)['set'].count(['bIsTutorialMap', 'remove']) == 1
 
-# the map list of maps installed by an older version is rebuilt once
+# the map list of maps installed by an older version is rebuilt once, and again after a game update (it holds the game's
+# own maps of the version it was built on: an update that adds resorts would stay hidden)
 with tempfile.TemporaryDirectory() as tmp:
     g = install.Game(tmp)
     assert not g.registry_stale(), 'nothing installed'
@@ -31,9 +32,44 @@ with tempfile.TemporaryDirectory() as tmp:
     assert g.registry_stale(), 'built by 1.7.4 or older'
     st = g.state()
     st['registry'] = install.REGISTRY_VERSION
+    st['registry_game'] = install.gamedata.game_fingerprint(tmp)
     g.save_state(st)
     assert not g.registry_stale()
     assert json.loads(g.state_file.read_text(encoding='utf-8'))['registry'] == install.REGISTRY_VERSION
+    st['registry_game'] = 'another game version'
+    g.save_state(st)
+    assert g.registry_stale(), 'the game was updated since'
+
+# a package of a format the game crashes on (made before 1.12, for the game before CL9596) is refused
+with tempfile.TemporaryDirectory() as tmp:
+    for fmt in (None, 4):
+        pkg = Path(tmp) / ('old%s.skimap' % fmt)
+        with zipfile.ZipFile(pkg, 'w') as z:
+            z.writestr('manifest.json', json.dumps(dict(format=fmt, id='x', name='X', version=1, order=0, entry={},
+                                                        files=['ZZZ_MC_x_P.pak'], game_build=0)))
+            z.writestr('ZZZ_MC_x_P.pak', b'map')
+        try:
+            install.Game.read_package(pkg)
+            raise AssertionError('accepted a format %s package' % fmt)
+        except install.InstallError as e:
+            assert 'older version of the Map Creator' in str(e), e
+    assert builder.ENTRY_FORMAT in install.FORMATS
+
+# My Maps: a map rebuilt while its old build stays installed (out of the game's list) is offered for install again; a
+# map of an older format shows installed while its files are there, so it can be uninstalled
+with tempfile.TemporaryDirectory() as tmp:
+    from types import SimpleNamespace
+    from skieo_creator import api
+    (Path(tmp) / 'ZZZ_MC_x_P.pak').write_bytes(b'map')
+    state = {}
+    me = SimpleNamespace(_gd=None, _game=SimpleNamespace(installed=lambda: state, mods=Path(tmp), folder=Path(tmp)))
+    for rec_fmt, inst_fmt, outdated, installed in ((builder.ENTRY_FORMAT, builder.ENTRY_FORMAT, False, True),
+                                                   (builder.ENTRY_FORMAT, None, False, False),
+                                                   (None, None, True, True)):
+        state[api.PREFIX + 'abc'] = dict(files=['ZZZ_MC_x_P.pak'], format=inst_fmt)
+        v = api.Api._map_view(me, dict(slug='abc', name='A', format=rec_fmt, recipe=builder.RECIPE,
+                                       spec=dict(lat=46.0, lon=7.7, size_m=6000, biome='Alps')))
+        assert (v['outdated'], v['installed'], v['biome']) == (outdated, installed, 'SwissAlps'), (rec_fmt, inst_fmt, v)
 
 # a map package never replaces a file another mod put in ~mods (its own older files and the app's ZZZ_MC_ maps it may)
 real = install.is_valid_game, install.game_running
@@ -45,8 +81,8 @@ try:
         (g.mods / 'ZZZ_Theirs_P.pak').write_bytes(b'theirs')
         pkg = Path(tmp) / 'x.skimap'
         with zipfile.ZipFile(pkg, 'w') as z:
-            z.writestr('manifest.json', json.dumps(dict(format=3, id='x', name='X', version=1, order=0, entry={},
-                                                        files=['ZZZ_Theirs_P.pak'], game_build=0)))
+            z.writestr('manifest.json', json.dumps(dict(format=builder.ENTRY_FORMAT, id='x', name='X', version=1, order=0,
+                                                        entry={}, files=['ZZZ_Theirs_P.pak'], game_build=0)))
             z.writestr('ZZZ_Theirs_P.pak', b'mine')
         try:
             g.install(pkg)

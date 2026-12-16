@@ -227,10 +227,10 @@ class Api:
                 self._remove_old_mods(folder)
             if not self._registry_checked and not self._busy():
                 self._registry_checked = True           # once a session: the map list of maps installed by an older
-                try:                                    # version (e.g. tutorial maps, see install.custom_entry)
+                try:                                    # version (see install.custom_entry) or before a game update
                     if self._game.registry_stale():
                         self._game.rebuild_registry()
-                        log.info('map list rebuilt for this version')
+                        log.info('map list rebuilt for this version of the Map Creator and the game')
                 except Exception as ex:                 # never let this break the status check
                     log.warning('map list rebuild failed: %s', ex)
         return dict(found=True, folder=str(folder), build=build, running=running, ready=self._gd.ready(),
@@ -634,7 +634,7 @@ class Api:
         install.make_package(pkg, man, out)
         rec = dict(slug=slug, name=spec['name'], order=order, spec=spec, stats=res['stats'], package=pkg.name,
                    files=res['files'], game_fp=self._gd.fp, game_build=self._game.build, creator=VERSION, recipe=builder.recipe(spec, res['stats']),
-                   created=datetime.datetime.now().isoformat(timespec='seconds'))
+                   format=builder.ENTRY_FORMAT, created=datetime.datetime.now().isoformat(timespec='seconds'))
         paths.atomic_write(out / 'map.json', json.dumps(rec, indent=1).encode('utf-8'))
         return rec
 
@@ -678,18 +678,22 @@ class Api:
     def _map_view(self, rec):
         inst = self._game.installed() if self._game else {}
         m = inst.get(PREFIX + rec['slug'])
-        installed = bool(m) and all((self._game.mods / f).is_file() for f in m['files'])
         thumb = paths.MAPS / rec['slug'] / 'preview.jpg'
         stale = bool(self._gd and rec.get('game_fp') and rec['game_fp'] != self._gd.fp) \
             or rec.get('recipe', 1) < builder.recipe(rec['spec'])     # made by an older creator: rebuild for its fixes
+        outdated = rec.get('format', 1) not in install.FORMATS          # the game crashes on it: out of its list
+        # a rebuild not installed yet (the game was running) leaves the old build, out of the list: offer Install again
+        installed = bool(m) and all((self._game.mods / f).is_file() for f in m['files']) \
+            and (outdated or m.get('format') in install.FORMATS)
         s = rec['spec']
+        biome = biomes.RENAMED.get(s['biome'], s['biome'])
         # the game shows no trees on a map over its limit unless Oof's Tree Limit is on (Experimental mode)
         needs_tree_mod = int(rec.get('stats', {}).get('trees', 0)) > install.GAME_TREE_LIMIT \
             and not (self._game and install.tree_mod_on(self._game.folder))
         return dict(slug=rec['slug'], name=rec['name'], created=rec.get('created'), installed=installed, stale=stale,
-                    needs_tree_mod=needs_tree_mod,
-                    lat=s['lat'], lon=s['lon'], size_km=s['size_m'] / 1000.0, biome=s['biome'],
-                    biome_label=biomes.BIOMES.get(s['biome'], {}).get('label', s['biome']), stats=rec.get('stats', {}),
+                    outdated=outdated, needs_tree_mod=needs_tree_mod,
+                    lat=s['lat'], lon=s['lon'], size_km=s['size_m'] / 1000.0, biome=biome,
+                    biome_label=biomes.BIOMES.get(biome, {}).get('label', biome), stats=rec.get('stats', {}),
                     thumb=_data_url(Image.open(thumb), 'JPEG', 80) if thumb.is_file() else None)
 
     def _maps(self):
@@ -746,6 +750,7 @@ class Api:
         def work(job):
             self._prepare(job, 0.0, 0.05)
             s = dict(rec['spec'], version=int(rec.get('version', 1)) + 1)
+            s['biome'] = biomes.RENAMED.get(s['biome'], s['biome'])
             d = None
             try:                                            # the heights it was built with (if it was built since
                                                             # they are kept: older maps load their sources again)

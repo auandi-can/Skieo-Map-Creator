@@ -35,7 +35,7 @@ Fan-made; not affiliated with or endorsed by the developers of Ski-E-O!.
   bigger forest keeps its trees round the lifts and trails, where you play, and grows them a size larger so it
   still looks full. **Experimental mode** allows more, up to the game's full density, at a cost in frame rate (the
   game shows those trees with the **Oof's Tree Limit** mod turned on in Z's Mod Manager).
-- **Snow like the game's own maps.** Piles, banks and drifts build up through the winter.
+- **Snow like the game's own maps.** The game makes it on every map and builds it up through the winter.
 - **3D preview.** Look the terrain over in 3D before you build it.
 - **Installs itself.** The map shows up on the game's world map in its real region, with its real elevations and
   climate. **My Maps** reinstalls, removes or rebuilds your maps with the latest fixes.
@@ -127,6 +127,9 @@ sources change later; to get a finer model for a map made before, create it agai
   [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
 - **The game closes the first time it starts after installing a map.** That can happen once: start it
   again.
+- **The game crashes when it loads a custom map** (since its December 2026 update, CL9596). The map was made with a
+  Map Creator before 1.12. My Maps marks such maps **Rebuild needed** and keeps them out of the game's map list:
+  rebuild them.
 - **A big map runs slowly.** The game draws every tree, with its shadow and its sway in the wind, on every frame,
   however far away, so its frame rate goes with the number of trees: Sun Peaks at 14 km with 3.6 million ran at half
   the frame rate of a normal map. Maps built since 1.8.2 keep at most 1.5 million trees and canopies, about what the

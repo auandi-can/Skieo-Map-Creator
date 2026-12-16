@@ -6,7 +6,7 @@ the game's IoStore containers to legacy assets and checks them:
   * the stock map Map_mad_river_glen_real (umap / uexp): its compiled terrain material (the one thing a map has that
     cannot be made from scratch; builder.terrain_material), and its layout, which must still be the one the template
     was made for (engine/stockcheck.py; after a game update that changed it, a Map Creator update is needed)
-  * the game assets the template refers to (terrain, rock and snow materials, weather parameters, game mode, shared
+  * the game assets the template refers to (terrain and rock materials, weather parameters, game mode, shared
     level): that they are still there
   * DA_TreeSpecies_*, DA_BiomeSettings_*: tree variants per species, species per biome
 """
@@ -31,13 +31,13 @@ TEMPLATE_SLUG = 'maptemplate000'
 STOCK_MAP = 'Map_mad_river_glen_real'
 # the game assets the template refers to: /Game/<path>.<extension>
 GAME_ASSETS = ['Materials/Terrain/M_Terrain.uasset', 'Materials/Terrain/M_StriatedRock.uasset',
-               'Materials/Snow/M_Snow.uasset', 'Materials/MPC_Weather.uasset', 'Core/BP_SkiResortGameMode.uasset',
+               'Materials/MPC_Weather.uasset', 'Core/BP_SkiResortGameMode.uasset',
                'Maps/Map_Shared.umap', 'Data/DA_BiomeSettings_Northeast.uasset']
 FILTERS = ['Maps/Generated/%s.' % STOCK_MAP, 'DA_TreeSpecies_', 'DA_BiomeSettings_'] + [
     a.rsplit('.', 1)[0] + '.' for a in GAME_ASSETS if not a.startswith('Data/DA_BiomeSettings_')]
 REQUIRED = [C + 'Maps/Generated/%s.%s' % (STOCK_MAP, e) for e in ('umap', 'uexp')] + [C + a for a in GAME_ASSETS] + [
     'scriptobjects.bin']
-FORMAT = 3                                   # bump when the cached layout or the checks change
+FORMAT = 4                                   # bump when the cached layout or the checks change
 NO_WINDOW = 0x08000000 if os.name == 'nt' else 0
 _template = None
 
@@ -187,30 +187,7 @@ class GameData:
         if not species or not biome_species:
             raise GameDataError('Tree data was not found in this game version.')
         return dict(format=FORMAT, fingerprint=self.fp, species={k: [list(v) for v in vs] for k, vs in species.items()},
-                    biomes=biome_species, snow_piles=self._shells_ok(root))
-
-    @staticmethod
-    def _shells_ok(root):
-        """snow shells need the game's snow material where the template points (/Game/Materials/Snow/M_Snow) and a
-        working template; otherwise maps are still built, with white ground only"""
-        from . import shells
-        import numpy as np
-        if not (Path(root) / C / 'Materials/Snow/M_Snow.uasset').is_file():
-            log.warning('M_Snow not found: snow piles off')
-            return False
-        try:
-            tpl = shells.Template.load()
-            if tpl is None:
-                return False
-            tpl.chunk(np.zeros((shells.G, shells.G), np.int64), (-300000.0, -300000.0, 30000.0, 297.6, 297.6, 200.0), 3, 5,
-                      'Map_check_shells00_real')
-            return True
-        except Exception:
-            log.exception('snow shell template check failed: snow piles off')
-            return False
-
-    def snow_piles(self):
-        return bool(self.info and self.info.get('snow_piles'))
+                    biomes=biome_species)
 
     @staticmethod
     def _files(root):

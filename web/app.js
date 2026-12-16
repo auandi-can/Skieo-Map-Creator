@@ -735,7 +735,9 @@ function renderMaps() {
   $('mapCount').textContent = S.maps.length || '';
   $('mapsEmpty').classList.toggle('hidden', S.maps.length > 0);
   $('mapsList').innerHTML = S.maps.map((m) => {
-    const badge = (m.stale ? '<span class="badge stale">Rebuild recommended</span>'
+    const badge = (m.outdated ? '<span class="badge stale" title="Made for the game before its December 2026 update, '
+        + 'which crashes on it: it is left out of the game\'s map list until you rebuild it">Rebuild needed</span>'
+      : m.stale ? '<span class="badge stale">Rebuild recommended</span>'
       : m.installed ? '<span class="badge">Installed</span>' : '<span class="badge off">Not installed</span>')
       + (m.needs_tree_mod ? ' <span class="badge stale" title="Over 1.5 million trees: the game shows them only with '
         + 'Oof\'s Tree Limit turned on in Z\'s Mod Manager">Needs Oof\'s Tree Limit</span>' : '');
@@ -747,7 +749,8 @@ function renderMaps() {
         ${badge}
         <div class="mact">
           <button class="link" data-a="show">Show</button>
-          ${m.installed ? '<button class="link" data-a="uninstall">Uninstall</button>' : '<button class="link" data-a="install">Install</button>'}
+          ${m.installed ? '<button class="link" data-a="uninstall">Uninstall</button>'
+            : m.outdated ? '' : '<button class="link" data-a="install">Install</button>'}
           <button class="link" data-a="rebuild">Rebuild</button>
           <button class="link danger" data-a="delete">Delete</button>
         </div></div></div>`;

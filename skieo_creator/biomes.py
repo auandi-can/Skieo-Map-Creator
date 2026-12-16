@@ -1,4 +1,5 @@
-"""The game's 17 biomes: automatic choice from the location, default treeline / snowfall and the tree mix.
+"""The game's biomes (the 17 it had until its December 2026 update, which split the Alps into four: ours are its Swiss
+Alps): automatic choice from the location, default treeline / snowfall and the tree mix.
 
 The automatic biome is the biome of the nearest real resort in the game's own map list (DA_LevelRegistry: every entry
 has a latitude, longitude and biome), so a window in Chile gets the Andes, one in Norway the Scandes, and so on.
@@ -9,7 +10,7 @@ data/forest_stats.json), with the meshes the game itself uses for that species.
 """
 from . import geo
 
-# (name, latitude, longitude, biome) of the game's own map entries (build 26174965)
+# (name, latitude, longitude, biome) of the game's own map entries (build 26174965; its Alps are our Swiss Alps)
 STOCK = [
     ('Whistler Blackcomb', 50.087, -122.921, 'CoastMountains'), ('Lake Louise', 51.442, -116.165, 'CanadianRockies'),
     ('Sunshine Village', 51.078, -115.776, 'CanadianRockies'), ('Kicking Horse', 51.298, -117.048, 'CanadianRockies'),
@@ -22,8 +23,9 @@ STOCK = [
     ('The Remarkables', -45.055, 168.820, 'SouthernAlpsNZ'), ('Cardrona', -44.874, 168.948, 'SouthernAlpsNZ'),
     ('Coronet Peak', -44.920, 168.733, 'SouthernAlpsNZ'), ('Valle Nevado', -33.342, -70.273, 'Andes'),
     ('Portillo', -32.835, -70.128, 'Andes'), ('Cerro Catedral', -41.167, -71.442, 'Patagonia'),
-    ('Mauna Kea', 19.821, -155.468, 'HawaiiAlpine'), ('Zermatt', 46.005, 7.735, 'Alps'), ('Livigno', 46.525, 10.120, 'Alps'),
-    ('Murren', 46.558, 7.864, 'Alps'), ('Chamonix', 45.945, 6.904, 'Alps'), ('Soda Springs', 39.320, -120.380, 'Tahoe'),
+    ('Mauna Kea', 19.821, -155.468, 'HawaiiAlpine'), ('Zermatt', 46.005, 7.735, 'SwissAlps'),
+    ('Livigno', 46.525, 10.120, 'SwissAlps'), ('Murren', 46.558, 7.864, 'SwissAlps'),
+    ('Chamonix', 45.945, 6.904, 'SwissAlps'), ('Soda Springs', 39.320, -120.380, 'Tahoe'),
     ('Sugar Bowl', 39.300, -120.330, 'Tahoe'), ('Palisades Tahoe', 39.200, -120.240, 'Tahoe'),
     ('Sunlight', 39.400, -107.340, 'Rockies'), ('Steamboat', 40.460, -106.810, 'Rockies'), ('Vail', 39.620, -106.380, 'Rockies'),
     ('Brighton', 40.600, -111.580, 'Utah'), ('Snowbird', 40.580, -111.660, 'Utah'), ('Park City', 40.650, -111.510, 'Utah'),
@@ -46,8 +48,8 @@ BIOMES = {
                 treeline=(2400.0, -170.0, 44.0)),
     'CoastMountains': dict(label='Coast Mountains (BC)', look='mrg',
                            snow=1.0, treeline=(1900.0, -60.0, 50.0)),
-    'Alps': dict(label='European Alps', look='sb',
-                 snow=0.95, treeline=(2200.0, -40.0, 46.0)),
+    'SwissAlps': dict(label='Swiss Alps', look='sb',
+                      snow=0.95, treeline=(2200.0, -40.0, 46.0)),
     'Scandes': dict(label='Scandinavia', look='sb',
                     snow=0.75, treeline=(1000.0, -55.0, 61.0)),
     'Hokkaido': dict(label='Japan (Hokkaido / Honshu)', look='mrg', snow=0.8,
@@ -83,11 +85,13 @@ def defaults(lat, lon):
                 snows={b: v['snow'] for b, v in BIOMES.items()})
 
 
-# AverageAnnualSnowfallInches of the game's DA_BiomeSettings_* (build 26187996): the game shows a map's snowfall as this
-# times the map's snowfall multiplier (Utah at 1.10: 385"/yr)
-SNOWFALL_IN = dict(Alps=280, Andes=288, AustralianAlps=80, CanadianRockies=180, Changbai=70, CoastMountains=460,
+# AverageAnnualSnowfallInches of the game's DA_BiomeSettings_* (build 27421340, CL9596): the game shows a map's snowfall
+# as this times the map's snowfall multiplier (Utah at 1.10: 385"/yr)
+SNOWFALL_IN = dict(SwissAlps=265, Andes=288, AustralianAlps=80, CanadianRockies=270, Changbai=70, CoastMountains=460,
                    HawaiiAlpine=40, Hokkaido=590, Northeast=182, PNW=388, Patagonia=118, Rockies=274, Scandes=160,
                    SouthernAlpsNZ=150, Taebaek=100, Tahoe=275, Utah=350)
+# biomes the game has since renamed: maps made with the old name are rebuilt with the new one
+RENAMED = {'Alps': 'SwissAlps'}
 
 
 def listing():
