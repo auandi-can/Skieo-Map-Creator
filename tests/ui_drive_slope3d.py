@@ -2,7 +2,7 @@
 
 usage: python tests/ui_drive_slope3d.py <out dir>
   Revelstoke loaded, the 3D view opened, Slope on (its key), the Height slider at 1, then 3 (the colours and the
-  shares change), Terrain (the key goes), Slope again, closed and opened again (back on Terrain). Uses ui_drive.py's
+  key stay as they are: real slopes), Terrain (the key goes), Slope again, closed and opened again (back on Terrain). Uses ui_drive.py's
   window, screenshots and helpers; prints the view's state and the key's numbers after each step.
   Set LOCALAPPDATA to a scratch folder to keep the test away from a creator that is running for real.
 """
@@ -23,7 +23,7 @@ KEY = ("JSON.stringify(Array.from(document.querySelectorAll('#v3dSlopeKey .s3-n'
 def step(win, name):
     print('%-14s->' % name, js(win, STATE), flush=True)
     if js(win, "slope3d.state().key"):
-        print('   key (real, shown per band)', js(win, KEY), flush=True)
+        print('   key (share per band)', js(win, KEY), flush=True)
 
 
 def height(win, v):
@@ -60,12 +60,15 @@ def drive(win):
     time.sleep(1.5)
     step(win, 'slope 1.5x')
     shot('d2_slope_15')
+    before = js(win, KEY), js(win, "slope3d.state().drawn")
     height(win, 1)
     step(win, 'slope 1x')
     shot('d3_slope_1')
     height(win, 3)
     step(win, 'slope 3x')
     shot('d4_slope_3')
+    after = js(win, KEY), js(win, "slope3d.state().drawn")
+    print('slider left the key and the colours alone:', before == after, before[1], after[1], flush=True)
     js(win, "document.querySelector('[data-tex=\"terrain\"]').click()")
     time.sleep(1)
     step(win, 'terrain')

@@ -1,7 +1,7 @@
 /* Slope angle in the 3D view: a "Slope" button next to Terrain and Topo map. It drapes the slope colours (the slope
-   angle layer's bands and scheme, slope.js / skieo_creator/slopemap.py) over the terrain, measured on the model as it
-   is drawn: stretched by the Height slider, so the colours change with it. Its key shows how much ground is in each
-   band at the real height (1x) and at the height shown. The flat band stays clear: the terrain shows through.
+   angle layer's bands and scheme, slope.js / skieo_creator/slopemap.py) over the terrain: the real slopes, as on the
+   map and in the game. The Height slider only stretches the view, so the colours stay as they are. Its key shows how
+   much of the ground is in each band. The flat band stays clear: the terrain shows through.
 
    Self-contained: index.html loads it after viewer3d.js, it loads its own slope3d.css and adds its own button and key.
    It reads the open view through viewer3d.js's window.terrain3d.view() (heights, mesh, textures; its texture goes in
@@ -14,7 +14,7 @@ const MAX_TEX = 2048;
 
 let cfg = null;               // slope_init's config: schemes (with legends), regions, default
 let grad = null;              // { view, g }: g = the steepness (rise over run, real heights) per height sample of view
-let canvas = null, small = null, pending = 0;
+let canvas = null, small = null;
 
 function el(html) {
   const t = document.createElement('template');
@@ -23,7 +23,6 @@ function el(html) {
 }
 
 function view() { return window.terrain3d && window.terrain3d.view ? window.terrain3d.view() : null; }
-function exag() { const R = view(); return R ? R.exag : 1; }
 function scheme() {
   const id = typeof Slope !== 'undefined' && Slope.state().shown;
   return cfg.schemes.find((s) => s.id === id) || cfg.schemes.find((s) => s.id === cfg.default) || cfg.schemes[0];
@@ -76,9 +75,9 @@ function gradient(R) {
   return g;
 }
 
-function bands(g, e, legend) {
-  /* band index per sample at height e (steepness e * g), and the share of ground in each band */
-  const t = legend.slice(1).map((b) => Math.tan(b.min * Math.PI / 180) / e);
+function bands(g, legend) {
+  /* band index per sample, and the share of ground in each band */
+  const t = legend.slice(1).map((b) => Math.tan(b.min * Math.PI / 180));
   const idx = new Uint8Array(g.length), count = new Float64Array(legend.length);
   for (let k = 0; k < g.length; k++) {
     let b = 0;
@@ -90,11 +89,11 @@ function bands(g, e, legend) {
 }
 
 function draw() {
-  /* the slope texture at the current height: the terrain colours, the bands over them */
+  /* the slope texture: the terrain colours, the bands over them */
   const R = view();
   if (!R) return null;
-  const sc = scheme(), n = R.data.n, e = R.exag;
-  const { idx } = bands(gradient(R), e, sc.legend);
+  const sc = scheme(), n = R.data.n;
+  const { idx } = bands(gradient(R), sc.legend);
   if (!small || small.width !== n) { small = document.createElement('canvas'); small.width = small.height = n; }
   const sctx = small.getContext('2d'), img = sctx.createImageData(n, n), px = img.data;
   const rgb = sc.legend.map((b) => [1, 3, 5].map((i) => parseInt(b.color.slice(i, i + 2), 16)));
@@ -132,16 +131,14 @@ function pct(v) { return v < 0.005 ? '–' : Math.round(v * 100) + '%'; }
 function key() {
   const R = view();
   if (!R || !on()) return;
-  const sc = scheme(), e = R.exag, g = gradient(R);
-  const real = bands(g, 1, sc.legend).share, now = e === 1 ? real : bands(g, e, sc.legend).share;
-  const ex = e.toFixed(1) + '×';
+  const sc = scheme(), share = bands(gradient(R), sc.legend).share;
   $('v3dSlopeKey').innerHTML =
     `<div class="s3-head"><b>Slope angle</b><span>${esc(sc.name)}</span></div>` +
-    `<div class="s3-grid"><span></span><span class="s3-col">real</span><span class="s3-col">at ${ex}</span>` +
+    `<div class="s3-grid"><span></span><span class="s3-col">of the ground</span>` +
     sc.legend.map((b, i) => `<span class="s3-band"><i style="background:${i ? b.color : 'transparent'}"></i>${esc(b.label)}</span>` +
-      `<span class="s3-n">${pct(real[i])}</span><span class="s3-n${Math.abs(now[i] - real[i]) >= 0.01 ? ' s3-ch' : ''}">${pct(now[i])}</span>`).join('') +
-    `</div><div class="s3-note">${e === 1 ? 'Shown at the real height.' : `Measured on the model as drawn, ${ex} as high as real.`} ` +
-    'The Height slider only changes this view: the map you make keeps the real heights.</div>';
+      `<span class="s3-n">${pct(share[i])}</span>`).join('') +
+    '</div><div class="s3-note">The real slopes, as on the map and in the game. The Height slider only stretches ' +
+    'this view: the colours stay as they are.</div>';
 }
 
 function show() {
@@ -154,17 +151,6 @@ function show() {
   document.querySelectorAll('[data-tex]').forEach((x) => x.classList.toggle('on', x.dataset.tex === 'slope'));
 }
 
-function onHeight() {
-  if (!on() || pending) return;
-  pending = requestAnimationFrame(() => {     // at most once a frame while the slider moves
-    pending = 0;
-    const R = view();
-    if (!R || !on()) return;
-    draw();
-    key();
-  });
-}
-
 async function boot() {
   const css = document.createElement('link');
   css.rel = 'stylesheet';
@@ -173,7 +159,7 @@ async function boot() {
   const group = document.querySelector('.v3d-bar [role="group"]');
   if (!group || !window.terrain3d || !window.terrain3d.view) return;
   group.appendChild(el('<button class="hud-btn" data-tex="slope" id="v3dSlopeBtn" ' +
-    'title="Colour the terrain by how steep it is, as stretched by the Height slider">Slope</button>'));
+    'title="Colour the terrain by how steep it really is (the slope angle layer\'s colours)">Slope</button>'));
   $('v3d').appendChild(el('<div id="v3dSlopeKey" class="hud-pill hidden" aria-label="Slope angle key"></div>'));
   // the key shows while the Slope button is on: viewer3d.js switches it off (Terrain, Topo map, a new view)
   new MutationObserver(() => {
@@ -181,7 +167,6 @@ async function boot() {
     if (on()) key();
   }).observe($('v3dSlopeBtn'), { attributes: true, attributeFilter: ['class'] });
   $('v3dSlopeBtn').onclick = () => { if (cfg) show(); };
-  $('v3dExag').addEventListener('input', onHeight);
   const open = window.terrain3d.open;
   window.terrain3d.open = function () { grad = null; $('v3dSlopeBtn').classList.remove('on'); return open.apply(this, arguments); };
   await new Promise((ok) => {
@@ -193,6 +178,10 @@ async function boot() {
 }
 
 // read-only view for tests
-window.slope3d = { state: () => ({ on: on(), ready: !!cfg, exag: exag(), key: !$('v3dSlopeKey').classList.contains('hidden') }) };
+window.slope3d = { state: () => {
+  const R = view();
+  return { on: on(), ready: !!cfg, exag: R ? R.exag : 1, key: !$('v3dSlopeKey').classList.contains('hidden'),
+    drawn: R && R.tex.slope ? R.tex.slope.version : 0 };
+} };
 
 boot();
