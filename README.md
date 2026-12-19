@@ -18,6 +18,10 @@ couple of minutes.
 
 </div>
 
+> **This branch** adds a slope angle layer, a ski-shed tool and a slope view in 3D to the Map Creator 1.12.0, with
+> six lines changed in its original files. It is unofficial and was made with Claude Code. What it adds:
+> [ADDITIONS.md](ADDITIONS.md).
+
 Fan-made; not affiliated with or endorsed by the developers of Ski-E-O!.
 
 ## What it does
