@@ -135,7 +135,7 @@ function key() {
   $('v3dSlopeKey').innerHTML =
     `<div class="s3-head"><b>Slope angle</b><span>${esc(sc.name)}</span></div>` +
     `<div class="s3-grid"><span></span><span class="s3-col">of the ground</span>` +
-    sc.legend.map((b, i) => `<span class="s3-band"><i style="background:${i ? b.color : 'transparent'}"></i>${esc(b.label)}</span>` +
+    sc.legend.map((b, i) => `<span class="s3-band"${b.hint ? ` title="${esc(b.hint)}"` : ''}><i style="background:${i ? b.color : 'transparent'}"></i>${esc(b.label)}</span>` +
       `<span class="s3-n">${pct(share[i])}</span>`).join('') +
     '</div><div class="s3-note">The real slopes, as on the map and in the game. The Height slider only stretches ' +
     'this view: the colours stay as they are.</div>';

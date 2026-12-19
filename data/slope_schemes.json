@@ -5,6 +5,7 @@
     "(under 2 is flat and stays clear). They fall in three groups that match the trail ratings: 2-14 easy, 15-24",
     "intermediate, 25+ difficult (Germany and Austria rate a blue piste up to a 25% gradient, ~14 deg, a red one up to 40%,",
     "~22 deg). Each scheme colours the groups with its region's trail colours.",
+    "short: the name on the Colors button when the scheme is picked.",
     "regions: where 'Automatic' picks each scheme, tried in order, by the map's centre: polygons of [lon, lat] points;",
     "anywhere else gets 'default'. Rough outlines: pick a scheme in the legend where the automatic one is wrong.",
     "After changing a colour, raise TILE_VERSION in slopemap.py so the tiles kept on disk are made again."
@@ -13,24 +14,28 @@
   "schemes": [
     {
       "id": "na",
+      "short": "North America",
       "name": "North America, Oceania (green, blue, black)",
       "colors": ["abffc1", "45db59", "288235", "128ce2", "0a5589",
                  "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
     },
     {
       "id": "eu",
+      "short": "Europe",
       "name": "Europe (blue, red, black)",
       "colors": ["b8dcff", "128ce2", "0a5589", "ff1e1e", "ba151c",
                  "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
     },
     {
       "id": "fr",
+      "short": "France",
       "name": "France, Spain, Scandinavia (green, blue, red, black)",
       "colors": ["abffc1", "45db59", "128ce2", "ff1e1e", "ba151c",
                  "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]
     },
     {
       "id": "jp",
+      "short": "Japan",
       "name": "Japan (green, red, black)",
       "colors": ["abffc1", "45db59", "288235", "ff1e1e", "ba151c",
                  "5e707d", "555a5e", "404447", "292a2b", "000000", "fb17ff"]

@@ -1,18 +1,35 @@
-/* Slope angle layer (slope.js): its map key and the "Map key" button, under the map buttons. Uses style.css's HUD
-   look (.hud-btn, .hud-pill, --hud-line). */
-#slopeLegend { position: absolute; top: 58px; left: 62px; z-index: 900; display: grid; gap: 4px; padding: 9px 12px; font-size: 12.5px; }
-#slopeLegend .sl-row { display: flex; align-items: center; gap: 8px; }
-#slopeLegend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .35); }
-#slopeLegend .sl-row:first-child i { background: transparent !important; }
-#slopeLegend .sl-note { color: #f3c969; max-width: 220px; }
-#slopeLegend .sl-op { display: flex; align-items: center; gap: 8px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--hud-line); }
-#slopeLegend .sl-op input { width: 110px; }
-#slopeLegend select { max-width: 340px; margin-bottom: 4px; font: inherit; font-size: 12px; padding: 3px 4px; border-radius: 6px;
-  background: #1d2833; color: #e8eef2; border: 1px solid var(--hud-line); }
+/* Slope angle layer (slope.js): down the map's left edge under the zoom buttons, its map key (the opacity beside the
+   colours), the Colors button and its menu, and the "Map key" button. Uses style.css's HUD look (.hud-btn, .hud-pill,
+   --hud-line). */
+#slopeDock { position: absolute; top: 84px; left: 10px; z-index: 900; display: flex; flex-direction: column;
+  align-items: stretch; gap: 8px; }
+#slopeLegend { display: grid; grid-template-columns: auto auto; column-gap: 9px; padding: 8px 8px 8px 10px; font-size: 12.5px; }
 #slopeRows { display: grid; gap: 4px; }
-#slopeLegend .sl-head { display: flex; align-items: flex-start; gap: 6px; }
-#slopeLegend .sl-head select { flex: 1; min-width: 0; }
+#slopeLegend .sl-row { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+#slopeLegend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .35); flex: none; }
+#slopeLegend .sl-row:first-child i { background: transparent !important; }
+#slopeLegend .sl-side { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-left: 8px;
+  border-left: 1px solid var(--hud-line); }
+#slopeOp { writing-mode: vertical-lr; direction: rtl; width: 16px; flex: 1; min-height: 80px; margin: 2px 0; }
+#slopeOpOut { font-size: 11.5px; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center; color: #dfe6ec; }
+#slopeLegend .sl-note { grid-column: 1 / -1; contain: inline-size; margin-top: 6px; color: #f3c969; font-size: 12px; line-height: 1.3; }
 #slopeHide { background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px; cursor: pointer;
-  padding: 2px 7px; font-size: 12px; line-height: 1.4; }
+  padding: 1px 6px; font-size: 11px; line-height: 1.4; }
 #slopeHide:hover { background: rgba(255, 255, 255, .1); color: #fff; }
-#slopeKeyBtn { position: absolute; top: 58px; left: 62px; z-index: 900; }
+
+#slopeColorsWrap { position: relative; display: grid; }
+#slopeColors { display: grid; justify-items: center; gap: 1px; padding: 6px 10px; line-height: 1.2; }
+#slopeColorsNow { font-size: 12px; color: #b9c7d1; }
+#slopeColors.open { background: #2c3b49; color: #fff; }
+#slopeMenu { position: absolute; left: calc(100% + 8px); bottom: 0; width: max-content; display: grid; gap: 2px; padding: 5px;
+  white-space: nowrap; font-size: 12.5px; }
+#slopeMenu button { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 10px;
+  background: transparent; border: 0; border-radius: 6px; color: #dfe6ec; cursor: pointer; padding: 6px 9px; text-align: left; font: inherit; }
+#slopeMenu button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+#slopeMenu button.on { background: var(--steel); color: #fff; }
+#slopeMenu .sl-sub { grid-column: 2; font-size: 11.5px; color: #b9c7d1; }
+#slopeMenu button.on .sl-sub { color: #e3ebf1; }
+#slopeMenu .sl-strip { display: flex; border-radius: 3px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .3); }
+#slopeMenu .sl-strip i { flex: none; width: 7px; height: 12px; }
+
+#slopeKeyBtn { align-self: flex-start; }

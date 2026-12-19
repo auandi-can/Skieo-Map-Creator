@@ -43,12 +43,13 @@ SMOOTH_M = 20.0            # metres: the gaussian the heights are smoothed with 
 
 # (lowest degrees, label): the same in every colour scheme; the first band (flat) is always clear
 BANDS = [
-    (0, 'Under 2° flat (clear)'),
+    (0, '<2°'),
     (2, '2–4°'), (5, '5–9°'), (10, '10–14°'),
     (15, '15–19°'), (20, '20–24°'),
     (25, '25–29°'), (30, '30–34°'), (35, '35–39°'), (40, '40–44°'), (45, '45–54°'),
-    (55, '55°+ snow may not hold'),
+    (55, '≥55°'),
 ]
+HINTS = {0: 'Flat: left clear', 55: 'Snow may not hold this steep'}     # the keys show them on hover
 EDGES = np.array([b[0] for b in BANDS[1:]])
 
 
@@ -79,14 +80,15 @@ _lock = threading.Lock()
 
 
 def legend(scheme):
-    return [dict(min=lo, color='#%02x%02x%02x' % rgb, label=label)
+    return [dict(min=lo, color='#%02x%02x%02x' % rgb, label=label, hint=HINTS.get(lo, ''))
             for (lo, label), rgb in zip(BANDS, SCHEMES[scheme]['rgb'])]
 
 
 def for_page():
     """the schemes and the regions 'Automatic' picks them in"""
     return dict(default=DEFAULT, regions=CONFIG['regions'],
-                schemes=[dict(id=sc['id'], name=sc['name'], legend=legend(sc['id'])) for sc in CONFIG['schemes']])
+                schemes=[dict(id=sc['id'], name=sc['name'], short=sc.get('short', sc['name']), legend=legend(sc['id']))
+                         for sc in CONFIG['schemes']])
 
 
 def classes(s):
