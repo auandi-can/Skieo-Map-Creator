@@ -69,7 +69,14 @@ New files:
 The tools download nothing new. They use the Map Creator's own elevation source (Mapterhorn) and its disk cache.
 
 ## Using it
-Build the exe as the original does (`packaging\build.bat`), or run it from the source: see
+Download the exe (Windows 10 and 11) from this fork's
+[Releases](https://github.com/auandi-can/Skieo-Map-Creator/releases). It is one file and needs no install. It isn't
+signed, so Windows may warn about it: click More info, then Run anyway.
+
+That exe is built by hand, not by GitHub Actions like oofbyte's releases. Each release gives its SHA-256, and
+`packaging/verify_exe.py` checks an exe against the source (see the README's "Verify a download").
+
+There is no Mac build. On a Mac, or to build the exe yourself (`packaging\build.bat`), run it from the source: see
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 At start, the Map Creator offers to update itself when oofbyte releases a newer version. Saying yes replaces this
