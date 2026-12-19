@@ -1,32 +1,56 @@
-/* Ski-shed (testing, skished.js): its panel on the right of the map and the base camp markers. */
-#shedPanel { position: absolute; top: 14px; right: 454px; z-index: 900; width: 272px; max-height: calc(100% - 60px); overflow-y: auto;
-  display: grid; gap: 8px; padding: 10px 12px; font-size: 12.5px; }
-#shedPanel .sh-head { display: flex; align-items: center; gap: 8px; }
-#shedPanel .sh-head b { font-size: 14px; }
-#shedPanel .sh-tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #f3c969; border: 1px solid #f3c96966;
-  border-radius: 5px; padding: 0 5px; }
-#shedClose { margin-left: auto; background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px; cursor: pointer;
-  padding: 2px 7px; font-size: 12px; }
-#shedPanel .sh-hint { color: #c9d3da; }
+/* Ski-shed (testing, skished.js): its button at the right end of the map, the panel under it, the "More Info" window at
+   the bottom right of the map and the base camp markers. The map ends where the creator's panel starts (440 px). */
+#shedBtn { position: absolute; top: 14px; right: 454px; z-index: 900; }
+#shedPanel { position: absolute; top: 58px; right: 454px; z-index: 900; width: 228px; max-height: calc(100% - 72px); overflow-y: auto;
+  display: grid; gap: 8px; padding: 9px 11px; font-size: 12.5px; }
+#shedPanel .sh-hint { color: #c9d3da; line-height: 1.35; }
 #shedPanel .sh-working { color: #f3c969; margin-bottom: 4px; }
 #shedPanel.working #shedStats > :not(.sh-working) { opacity: .5; }
 #shedPanel .sh-err { color: #ff8a80; }
-#shedPanel .sh-base { border-top: 1px solid var(--hud-line); padding-top: 6px; display: grid; gap: 4px; }
+#shedStats { display: grid; gap: 8px; }
+#shedStats:empty { display: none; }
+#shedPanel .sh-base { display: grid; gap: 4px; }
+#shedPanel .sh-base + .sh-base, #shedPanel .sh-both { border-top: 1px solid var(--hud-line); padding-top: 7px; }
+#shedPanel .sh-tbl { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: baseline; }
 #shedPanel .sh-bt { display: flex; align-items: center; gap: 7px; font-weight: 600; }
-#shedPanel .sh-bt span { margin-left: auto; font-weight: 400; color: #c9d3da; }
-#shedPanel i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #0008; display: inline-block; }
-#shedPanel .sh-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: baseline; }
-#shedPanel .sh-grid span { color: #c9d3da; }
-#shedPanel .sh-warn { color: #f3c969; }
-#shedPanel .sh-both { border-top: 1px solid var(--hud-line); padding-top: 6px; }
-#shedPanel .sh-foot { color: #8d9aa3; font-size: 11px; }
-#shedPanel summary { cursor: pointer; font-weight: 600; border-top: 1px solid var(--hud-line); padding-top: 6px; }
-#shedPanel .sh-sl { display: grid; grid-template-columns: 1fr 84px 34px 14px; align-items: center; gap: 6px; margin-top: 4px; }
-#shedPanel .sh-sl output { text-align: right; }
-#shedPanel .sh-sl i { border: 0; width: auto; height: auto; font-style: normal; color: #c9d3da; }
-#shedPanel .sh-small { margin-top: 8px; background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px;
-  cursor: pointer; padding: 3px 9px; font-size: 12px; }
+#shedPanel .sh-el { grid-column: 2 / 4; text-align: right; color: #c9d3da; }
+#shedPanel .sh-name { color: #c9d3da; }
+#shedPanel .sh-bt.sh-name { color: #eef3f6; }
+#shedPanel .sh-km, #shedPanel .sh-pc { text-align: right; font-variant-numeric: tabular-nums; }
+#shedPanel .sh-pc { color: #c9d3da; min-width: 4.2ch; }
+#shedPanel .sh-out { display: flex; align-items: center; gap: 7px; }
+#shedPanel i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #0008; display: inline-block; flex: none; }
+#shedPanel .sh-warn { color: #f3c969; line-height: 1.3; }
+#shedInfoBtn, #shedClearBtn { justify-self: end; }
+
+#shedInfo { position: absolute; bottom: 24px; right: 454px; z-index: 950; width: 336px; max-height: calc(100% - 110px); overflow-y: auto;
+  padding: 10px 13px 12px; font-size: 12.5px; line-height: 1.4; }
+#shedInfo.side { right: 698px; max-height: calc(100% - 110px); }
+#shedInfo .sh-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+#shedInfo .sh-head b { font-size: 14px; }
+#shedInfoClose { margin-left: auto; background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px;
+  cursor: pointer; padding: 2px 7px; font-size: 12px; }
+#shedInfoClose:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+#shedInfo p { margin: 0 0 6px; color: #dfe6ec; }
+#shedInfo ul { margin: 0 0 4px; padding-left: 17px; color: #c9d3da; }
+#shedInfo li { margin: 2px 0; }
+#shedInfo .sh-sec { margin: 9px 0 3px; padding-top: 7px; border-top: 1px solid var(--hud-line); font-weight: 600; color: #eef3f6; }
+#shedInfo .sh-defs { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; color: #c9d3da; }
+#shedInfo .sh-defs b { font-weight: 600; color: #eef3f6; }
+#shedInfo .sh-rule { margin-top: 7px; }
+#shedInfo .sh-sl { display: grid; grid-template-columns: 104px 1fr 52px; align-items: center; gap: 8px; cursor: pointer; }
+#shedInfo .sh-sl input { margin: 0; }
+#shedInfo .sh-sl b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#shedInfo .sh-sl output { color: inherit; font: inherit; }
+#shedInfo .sh-help { color: #9fb0bc; font-size: 11.5px; line-height: 1.3; margin-top: 1px; }
+#shedInfo .sh-chk { display: flex; align-items: center; gap: 7px; margin-top: 10px; cursor: pointer; }
+#shedInfo .sh-foot { margin-top: 8px; color: #8d9aa3; font-size: 11px; line-height: 1.3; }
+
+.sh-small { background: transparent; border: 1px solid var(--hud-line); color: #dfe6ec; border-radius: 6px; cursor: pointer;
+  padding: 3px 9px; font-size: 12px; }
+.sh-small:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.sh-small.on { background: var(--steel); border-color: transparent; color: #fff; }
+#shedReset { margin-top: 8px; }
 #map.shed-mode { cursor: crosshair; }
 .shed-base { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #111; display: grid; place-items: center;
   font: 700 12px system-ui; color: #111; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
-#shedPanel .sh-chk { display: flex; align-items: center; gap: 7px; cursor: pointer; }

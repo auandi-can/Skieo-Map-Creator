@@ -1,9 +1,10 @@
 """Drive the real window through the ski-shed test tool and save a screenshot after every step (dev tool).
 
 usage: python tests/ui_drive_skished.py <out dir>
-  Whistler: a shift-click at Whistler Village (the tool off: it switches on), a second at Creekside, the cliff
-  rule raised to 45 deg, the run-out allowance cut to 200 m, the first base dragged up the valley, the second removed,
-  off. Uses ui_drive.py's window, screenshots and helpers; prints the tool's numbers after each step.
+  Whistler: a shift-click at Whistler Village (the tool off: it switches on), a second at Creekside, the More Info
+  window opened, Cliffs raised to 50 deg, the gentle tolerance cut to 100 m, Esc, the first base dragged up the valley,
+  the second removed, the map moved away and Remove all, off. Uses ui_drive.py's window, screenshots and helpers;
+  prints the tool's numbers after each step.
   Set LOCALAPPDATA to a scratch folder to keep the test away from a creator that is running for real.
 """
 import sys
@@ -15,10 +16,13 @@ sys.argv = [sys.argv[0], sys.argv[1] if len(sys.argv) > 1 else 'ui_shots_skished
 import ui_drive  # noqa: E402
 from ui_drive import js, shot, wait_js  # noqa: E402
 
-STATE = ("JSON.stringify((function (s) { return { on: s.on, bases: s.bases.length, busy: s.busy, "
-         "good: s.last && s.last.bases.map(function (b) { return b.good_km2 && +b.good_km2.toFixed(1); }), "
-         "vert: s.last && s.last.bases.map(function (b) { return Math.round(b.vertical); }), "
-         "together: s.last && +s.last.together.good_km2.toFixed(1) }; })(SkiShed.state()))")
+STATE = ("JSON.stringify((function (s) { return { on: s.on, bases: s.bases.length, busy: s.busy, info: s.info, "
+         "total: s.last && s.last.bases.map(function (b) { return b.area_km2 && +b.area_km2.toFixed(1); }), "
+         "ideal: s.last && s.last.bases.map(function (b) { return b.ideal_km2 && +b.ideal_km2.toFixed(1); }), "
+         "parts_add_up: s.last && s.last.bases.every(function (b) { return b.outside || Math.abs(b.gentle_km2 + "
+         "b.easy_km2 + b.ideal_km2 + b.steep_km2 - b.area_km2) < 1e-6; }), "
+         "together: s.last && +s.last.together.ideal_km2.toFixed(1) }; })(SkiShed.state()))")
+PANEL = "document.getElementById('shedStats').innerText.replace(/\\n/g, ' | ')"
 
 
 def settle(win):
@@ -59,6 +63,12 @@ def drive(win):
     click(win, 50.1135, -122.9545, shift=True)
     settle(win)
     step(win, 'shift-click')
+    print('rules         ', js(win, "JSON.stringify([SkiShed.state().rules, SkiShed.state().colors])"), flush=True)
+    print('panel         ', js(win, PANEL), flush=True)
+    print('button, panel ', js(win, "JSON.stringify(['shedBtn', 'shedPanel'].map(function (id) { var r = "
+                                    "document.getElementById(id).getBoundingClientRect(); return [Math.round(r.right), "
+                                    "Math.round(r.top), Math.round(r.width)]; }).concat([Math.round(map.getContainer()"
+                                    ".getBoundingClientRect().right)]))"), flush=True)
     print('square kept   ', js(win, "JSON.stringify([S.sq.lat, S.sq.lon])") == sq, flush=True)
     shot('k1_shift')
     js(win, "document.getElementById('shedBtn').click()")                         # off and on again: bases kept
@@ -72,12 +82,30 @@ def drive(win):
     step(win, '+ creekside')
     print('square kept   ', js(win, "JSON.stringify([S.sq.lat, S.sq.lon])") == sq, flush=True)
     shot('k3_two')
-    slider(win, 'cliff_deg', 45)
-    step(win, 'cliff 45')
-    shot('k4_cliff45')
-    slider(win, 'runout_m', 200)
-    step(win, 'run-out 200')
-    shot('k5_runout200')
+    print('panel         ', js(win, PANEL), flush=True)
+    js(win, "document.getElementById('shedInfoBtn').click()")
+    time.sleep(0.5)
+    step(win, 'more info')
+    print('info vs panel ', js(win, "(function () { var a = document.getElementById('shedPanel').getBoundingClientRect(), "
+                                    "b = document.getElementById('shedInfo').getBoundingClientRect(); return JSON.stringify({ "
+                                    "side: document.getElementById('shedInfo').classList.contains('side'), "
+                                    "overlap: !(b.top >= a.bottom || b.right <= a.left), top: Math.round(b.top), "
+                                    "height: Math.round(b.height) }); })()"), flush=True)
+    print('numbers       ', js(win, "document.getElementById('shedDefs').innerText.replace(/\\n/g, ' | ')"), flush=True)
+    shot('k3b_info')
+    js(win, "document.getElementById('shedInfo').scrollTop = 99999; 0")
+    time.sleep(0.4)
+    shot('k3c_rules')
+    slider(win, 'cliff_deg', 50)
+    step(win, 'cliffs 50')
+    shot('k4_cliff50')
+    slider(win, 'runout_m', 100)
+    step(win, 'tolerance 100')
+    print('numbers       ', js(win, "document.getElementById('shedDefs').innerText.replace(/\\n/g, ' | ')"), flush=True)
+    shot('k5_tolerance100')
+    js(win, "document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))")
+    print('info closed by Esc', js(win, "!SkiShed.state().info"), flush=True)
+    js(win, "document.getElementById('shedInfoBtn').click()")
     js(win, "document.getElementById('shedReset').click()")
     time.sleep(0.5)
     settle(win)
@@ -96,6 +124,18 @@ def drive(win):
     shot('k7_no_colours')
     js(win, "var c = document.getElementById('shedColors'); c.checked = true; c.onchange();")
     settle(win)
+    print('remove all shown', js(win, "!document.getElementById('shedClearBtn').classList.contains('hidden')"), flush=True)
+    js(win, "map.setView([46.0, 7.7], 11)")                                      # far away, then Remove all
+    time.sleep(1)
+    js(win, "document.getElementById('shedClearBtn').click()")
+    settle(win)
+    print('removed all   ', js(win, "JSON.stringify([SkiShed.state().bases.length, SkiShed.state().overlay, "
+                                    "document.getElementById('shedStats').innerHTML === '', "
+                                    "!document.getElementById('shedHint').classList.contains('hidden'), "
+                                    "document.getElementById('shedClearBtn').classList.contains('hidden')])"), flush=True)
+    shot('k7b_removed_all')
+    js(win, "map.setView([50.09, -122.93], 12.5)")
+    time.sleep(1)
     js(win, "document.getElementById('shedBtn').click()")
     time.sleep(0.5)
     step(win, 'off')

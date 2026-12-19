@@ -54,10 +54,13 @@ def _heights(x, y, cancel):
             _tiles.popitem(last=False)
     return a
 
-DEFAULTS = dict(size_km=12.0, cliff_deg=40.0, runout_m=600.0, runout_deg=6.0, min_grade_deg=2.0, base_m=150.0,
-                good_lo=10.0, good_hi=35.0)
-LIMITS = dict(size_km=(4.0, 20.0), cliff_deg=(30.0, 60.0), runout_m=(0.0, 3000.0), runout_deg=(2.0, 15.0),
-              min_grade_deg=(0.0, 6.0), base_m=(30.0, 600.0), good_lo=(0.0, 30.0), good_hi=(15.0, 60.0))
+# the rules (the page's names): size_km the search area; min_grade_deg very gentle (poling: counts double), runout_deg
+# gentle (uses up the tolerance), runout_m the gentle tolerance; good_lo..good_hi ideal; cliff_deg cliffs; base_m the
+# base camp's radius (no slider). The ranges keep very gentle <= gentle < ideal low < ideal high <= cliffs.
+DEFAULTS = dict(size_km=20.0, min_grade_deg=2.0, runout_deg=5.0, runout_m=300.0, good_lo=10.0, good_hi=35.0,
+                cliff_deg=45.0, base_m=250.0)
+LIMITS = dict(size_km=(3.0, 30.0), min_grade_deg=(1.0, 3.0), runout_deg=(3.0, 6.0), runout_m=(0.0, 750.0),
+              good_lo=(7.0, 15.0), good_hi=(30.0, 40.0), cliff_deg=(40.0, 55.0), base_m=(30.0, 600.0))
 COLORS = [(255, 214, 0), (0, 225, 255), (255, 120, 220)]     # base 1, 2, 3
 CLIFF_EDGE = (255, 40, 40)
 
@@ -203,23 +206,20 @@ def _grow(m):
 
 
 def stats(t, m, base_rc, r):
+    """a shed's ground by how steep it is (each cell's own slope): gentle under r's gentle, easy up to ideal low, ideal
+    up to ideal high, steep up to cliffs (no cliff is ever in a shed, so the four make the whole)"""
     h, s, cell = t['h'], t['s'], t['cell']
     a = (cell ** 2 / 1e6)[:, None] * np.ones_like(h)
-    lo, hi, cliff = r['good_lo'], r['good_hi'], r['cliff_deg']
-    good = m & (s >= lo) & (s < hi)
-    rim = _grow(m) & ~m                             # the cells just outside
-    rim_cliff = rim & (s >= cliff)
+    gentle, lo, hi = r['runout_deg'], r['good_lo'], r['good_hi']
     r0, c0 = base_rc
     return dict(
-        area_km2=float(a[m].sum()), good_km2=float(a[good].sum()),
-        green_km2=float(a[m & (s >= lo) & (s < 15)].sum()),
-        blue_km2=float(a[m & (s >= 15) & (s < 25)].sum()),
-        black_km2=float(a[m & (s >= 25) & (s < hi)].sum()),
+        area_km2=float(a[m].sum()),
+        gentle_km2=float(a[m & (s < gentle)].sum()),
+        easy_km2=float(a[m & (s >= gentle) & (s < lo)].sum()),
+        ideal_km2=float(a[m & (s >= lo) & (s < hi)].sum()),
         steep_km2=float(a[m & (s >= hi)].sum()),
-        flat_km2=float(a[m & (s < lo)].sum()),
         base_elev=float(h[r0, c0]), top_elev=float(h[m].max()) if m.any() else float(h[r0, c0]),
         vertical=float(h[m].max() - h[r0, c0]) if m.any() else 0.0,
-        cliff_rim=float(rim_cliff.sum() / max(rim.sum(), 1)),
         at_edge=bool(m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any()))
 
 
@@ -289,7 +289,7 @@ def run(params):
     union = np.logical_or.reduce(sheds)
     s = t['s']
     a = (t['cell'] ** 2 / 1e6)[:, None] * np.ones_like(s)
-    together = dict(good_km2=float(a[union & (s >= r['good_lo']) & (s < r['good_hi'])].sum()),
+    together = dict(ideal_km2=float(a[union & (s >= r['good_lo']) & (s < r['good_hi'])].sum()),
                     area_km2=float(a[union].sum()))
     return dict(image=picture(t, sheds, colors=params.get('colors', True) is not False), bounds=t['bounds'], bases=out,
                 together=together, rules=r, cell_m=float(t['cell'].mean()))
